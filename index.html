@@ -1,0 +1,2876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0b1922" />
+<meta name="description" content="Play Flip 7 online with friends! Real-time 3-18 player press-your-luck card game with group text & voice chat via shareable invite link." />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Flip 7" />
+<link rel="icon" type="image/png" href="assets/favicon.png" />
+<link rel="apple-touch-icon" href="assets/icon-192.png" />
+<link rel="manifest" href="manifest.json" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Flip 7 — Online Multiplayer Card Game" />
+<meta property="og:description" content="Join my Flip 7 table with 3+ friends! Live group chat & voice chat while you play." />
+<meta property="og:url" content="https://flybyrhythmz.github.io/Flip-7/" />
+<meta property="og:image" content="https://flybyrhythmz.github.io/Flip-7/assets/og-banner.png" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Flip 7 — Online Multiplayer Card Game" />
+<meta name="twitter:description" content="Play Flip 7 live with friends using a shareable link. Group chat, voice chat, animations & sound FX!" />
+<meta name="twitter:image" content="https://flybyrhythmz.github.io/Flip-7/assets/og-banner.png" />
+<title>Flip 7 — Online Multiplayer</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg-felt-1: #0b1922;
+    --bg-felt-2: #0f2933;
+    --bg-felt-3: #081219;
+    --gold: #f5b942;
+    --gold-bright: #ffd97d;
+    --coral: #ff4d6d;
+    --ice: #38bdf8;
+    --emerald: #10b981;
+    --violet: #a78bfa;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: radial-gradient(circle at 50% 25%, #163b49 0%, #0d222c 48%, #071117 100%);
+    color: #f1f5f9;
+    overflow-x: hidden;
+  }
+
+  .font-display {
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+  }
+
+  /* Subtle tabletop felt grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(rgba(255,255,255,0.035) 1px, transparent 0),
+      radial-gradient(rgba(245,185,66,0.03) 1px, transparent 0);
+    background-size: 28px 28px, 42px 42px;
+    background-position: 0 0, 14px 14px;
+    z-index: 0;
+  }
+
+  /* Ambient floating glow orbs */
+  .ambient-orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    opacity: 0.22;
+    z-index: 0;
+    animation: orbFloat 14s ease-in-out infinite alternate;
+  }
+  @keyframes orbFloat {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(28px, -22px) scale(1.08); }
+  }
+
+  /* 3D Playing Card */
+  .flip-card-wrap {
+    perspective: 700px;
+    display: inline-block;
+  }
+
+  .playing-card {
+    position: relative;
+    width: 66px;
+    height: 94px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Grotesk', 'Inter', sans-serif;
+    font-weight: 800;
+    user-select: none;
+    box-shadow:
+      0 8px 18px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45),
+      inset 0 -2px 0 rgba(0, 0, 0, 0.2);
+    border: 2px solid rgba(255, 255, 255, 0.72);
+    transform-style: preserve-3d;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+    animation: cardDealIn 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .playing-card:hover {
+    transform: translateY(-6px) rotate(-1deg) scale(1.06);
+    box-shadow: 0 14px 26px rgba(0, 0, 0, 0.55), 0 0 16px rgba(255, 255, 255, 0.2);
+    z-index: 5;
+  }
+
+  .playing-card.sm {
+    width: 50px;
+    height: 72px;
+    border-radius: 9px;
+  }
+
+  .playing-card.hero-card {
+    width: 96px;
+    height: 136px;
+    border-radius: 16px;
+    border-width: 3px;
+  }
+
+  .playing-card.mod-card {
+    width: 52px;
+    height: 40px;
+    border-radius: 9px;
+    font-size: 0.9rem;
+    flex-direction: row;
+    gap: 2px;
+  }
+
+  .playing-card.action-badge {
+    width: auto;
+    min-width: 68px;
+    height: 36px;
+    padding: 0 9px;
+    border-radius: 9px;
+    font-size: 0.7rem;
+    letter-spacing: 0.03em;
+    flex-direction: row;
+    gap: 4px;
+  }
+
+  .card-inner-frame {
+    position: absolute;
+    inset: 4px;
+    border-radius: 8px;
+    border: 1px dashed rgba(255,255,255,0.35);
+    pointer-events: none;
+  }
+
+  .card-corner-tl {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    font-size: 0.62rem;
+    line-height: 1;
+    opacity: 0.9;
+  }
+  .card-corner-br {
+    position: absolute;
+    bottom: 4px;
+    right: 6px;
+    font-size: 0.62rem;
+    line-height: 1;
+    opacity: 0.9;
+    transform: rotate(180deg);
+  }
+
+  /* Vibrant Number Card Palettes */
+  .nc-0  { background: linear-gradient(145deg, #475569, #1e293b); color: #f8fafc; }
+  .nc-1  { background: linear-gradient(145deg, #06b6d4, #0e7490); color: #fff; }
+  .nc-2  { background: linear-gradient(145deg, #3b82f6, #1d4ed8); color: #fff; }
+  .nc-3  { background: linear-gradient(145deg, #6366f1, #4338ca); color: #fff; }
+  .nc-4  { background: linear-gradient(145deg, #8b5cf6, #6d28d9); color: #fff; }
+  .nc-5  { background: linear-gradient(145deg, #ec4899, #be185d); color: #fff; }
+  .nc-6  { background: linear-gradient(145deg, #f43f5e, #be123c); color: #fff; }
+  .nc-7  { background: linear-gradient(145deg, #f59e0b, #b45309); color: #fff; box-shadow: 0 8px 20px rgba(245,158,11,0.35), inset 0 1px 0 rgba(255,255,255,0.6); }
+  .nc-8  { background: linear-gradient(145deg, #10b981, #047857); color: #fff; }
+  .nc-9  { background: linear-gradient(145deg, #14b8a6, #0f766e); color: #fff; }
+  .nc-10 { background: linear-gradient(145deg, #f97316, #c2410c); color: #fff; }
+  .nc-11 { background: linear-gradient(145deg, #ef4444, #991b1b); color: #fff; }
+  .nc-12 { background: linear-gradient(145deg, #facc15, #ca8a04); color: #1c1917; border-color: #fef08a; }
+
+  .mc-plus { background: linear-gradient(145deg, #fbbf24, #d97706); color: #1c1917; border-color: #fef3c7; }
+  .mc-x2   { background: linear-gradient(145deg, #ff4d6d, #9f1239); color: #fff; border-color: #fecdd3; }
+
+  .ac-freeze { background: linear-gradient(145deg, #38bdf8, #0369a1); color: #fff; border-color: #bae6fd; }
+  .ac-flip3  { background: linear-gradient(145deg, #f97316, #c2410c); color: #fff; border-color: #fed7aa; }
+  .ac-sc     { background: linear-gradient(145deg, #4ade80, #15803d); color: #fff; border-color: #bbf7d0; }
+
+  @keyframes cardDealIn {
+    0% {
+      opacity: 0;
+      transform: translateY(-48px) rotateY(160deg) scale(0.65);
+    }
+    65% {
+      opacity: 1;
+      transform: translateY(4px) rotateY(-8deg) scale(1.04);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) rotateY(0deg) scale(1);
+    }
+  }
+
+  /* Deck Card Back */
+  .deck-stack {
+    position: relative;
+    width: 82px;
+    height: 116px;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+  }
+  .deck-stack:hover { transform: translateY(-3px) scale(1.03); }
+  .deck-stack:active { transform: translateY(1px) scale(0.97); }
+  .deck-back {
+    position: absolute;
+    inset: 0;
+    border-radius: 13px;
+    background:
+      repeating-linear-gradient(
+        45deg,
+        rgba(245,185,66,0.14) 0px,
+        rgba(245,185,66,0.14) 6px,
+        transparent 6px,
+        transparent 12px
+      ),
+      linear-gradient(155deg, #1e293b 0%, #0f172a 100%);
+    border: 2.5px solid var(--gold);
+    box-shadow: 0 10px 24px rgba(0,0,0,0.55);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Active Turn Pulse Ring */
+  .player-seat {
+    position: relative;
+    background: rgba(15, 29, 38, 0.72);
+    backdrop-filter: blur(12px);
+    border: 1.5px solid rgba(255, 255, 255, 0.1);
+    border-radius: 18px;
+    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .player-seat.active-turn {
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 0 3px rgba(245, 185, 66, 0.28), 0 12px 30px rgba(245, 185, 66, 0.18);
+    background: rgba(24, 46, 58, 0.88);
+    animation: activePulse 2s ease-in-out infinite;
+  }
+  @keyframes activePulse {
+    0%, 100% { box-shadow: 0 0 0 2px rgba(245, 185, 66, 0.24), 0 10px 28px rgba(245, 185, 66, 0.14); }
+    50% { box-shadow: 0 0 0 5px rgba(245, 185, 66, 0.38), 0 12px 34px rgba(245, 185, 66, 0.28); }
+  }
+
+  .player-seat.state-busted {
+    border-color: rgba(255, 77, 109, 0.55);
+    background: rgba(58, 16, 26, 0.52);
+    filter: saturate(0.75);
+  }
+  .player-seat.state-frozen {
+    border-color: rgba(56, 189, 248, 0.65);
+    background: linear-gradient(155deg, rgba(14, 58, 92, 0.72), rgba(10, 32, 48, 0.82));
+  }
+  .player-seat.state-stayed {
+    border-color: rgba(16, 185, 129, 0.5);
+    background: rgba(12, 46, 38, 0.6);
+  }
+  .player-seat.state-flip7 {
+    border-color: #fde047;
+    background: linear-gradient(135deg, rgba(161, 98, 7, 0.55), rgba(124, 45, 18, 0.45), rgba(16, 185, 129, 0.35));
+    box-shadow: 0 0 28px rgba(250, 204, 21, 0.45);
+  }
+
+  /* Dramatic Animations */
+  .anim-shake {
+    animation: bustShake 0.52s cubic-bezier(.36,.07,.19,.97) both;
+  }
+  @keyframes bustShake {
+    10%, 90% { transform: translate3d(-3px, 0, 0) rotate(-0.8deg); }
+    20%, 80% { transform: translate3d(5px, 0, 0) rotate(0.8deg); }
+    30%, 50%, 70% { transform: translate3d(-7px, 0, 0) rotate(-1.2deg); }
+    40%, 60% { transform: translate3d(7px, 0, 0) rotate(1.2deg); }
+  }
+
+  .screen-flash {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 90;
+    opacity: 0;
+    transition: opacity 0.14s ease;
+  }
+
+  .floating-reaction {
+    position: fixed;
+    bottom: 90px;
+    font-size: 2.3rem;
+    pointer-events: none;
+    z-index: 95;
+    animation: floatUp 2.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    filter: drop-shadow(0 6px 12px rgba(0,0,0,0.45));
+  }
+  @keyframes floatUp {
+    0% { transform: translateY(0) scale(0.5); opacity: 0; }
+    15% { transform: translateY(-40px) scale(1.2); opacity: 1; }
+    100% { transform: translateY(-340px) scale(0.95) rotate(12deg); opacity: 0; }
+  }
+
+  .toast-banner {
+    animation: toastPop 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes toastPop {
+    0% { transform: translate(-50%, -22px) scale(0.92); opacity: 0; }
+    100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  }
+
+  .flip-progress-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.16);
+    transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .flip-progress-dot.filled {
+    background: linear-gradient(135deg, #fde047, #f59e0b);
+    box-shadow: 0 0 8px rgba(250, 204, 21, 0.7);
+    transform: scale(1.15);
+  }
+  .flip-progress-dot.filled-danger {
+    background: linear-gradient(135deg, #fb7185, #fde047);
+    box-shadow: 0 0 10px rgba(251, 113, 133, 0.85);
+    animation: pulseDot 0.7s ease-in-out infinite alternate;
+  }
+  @keyframes pulseDot {
+    from { transform: scale(1.1); }
+    to { transform: scale(1.38); }
+  }
+
+  .glass-panel {
+    background: rgba(11, 25, 34, 0.82);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #ffd166 0%, #f59e0b 100%);
+    color: #111827;
+    font-weight: 800;
+    box-shadow: 0 8px 22px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255,255,255,0.65);
+    transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.07);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px rgba(245, 158, 11, 0.45);
+  }
+  .btn-primary:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-emerald {
+    background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+    color: #fff;
+    font-weight: 800;
+    box-shadow: 0 8px 22px rgba(16, 185, 129, 0.35), inset 0 1px 0 rgba(255,255,255,0.35);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .btn-emerald:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-2px); }
+  .btn-emerald:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+  .btn-emerald:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Voice speaking pulse ring */
+  .speaking-ring {
+    box-shadow: 0 0 0 2.5px #34d399, 0 0 14px rgba(52, 211, 153, 0.7) !important;
+    border-color: #34d399 !important;
+  }
+  .chat-msg {
+    animation: chatIn 0.2s ease-out;
+  }
+  @keyframes chatIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Subtle scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 999px; }
+</style>
+</head>
+<body class="relative min-h-screen flex flex-col">
+
+  <!-- Ambient Glows -->
+  <div class="ambient-orb" style="width:360px;height:360px;background:#f59e0b;top:-80px;left:-80px;"></div>
+  <div class="ambient-orb" style="width:320px;height:320px;background:#0ea5e9;bottom:-60px;right:-60px;animation-delay:-5s;"></div>
+
+  <!-- Full-screen dramatic flash overlay -->
+  <div id="screenFlash" class="screen-flash"></div>
+
+  <!-- Top Navigation Bar (single crisp row) -->
+  <header class="relative z-20 w-full px-3 sm:px-5 py-2.5 flex items-center justify-between border-b border-white/10 bg-[#07131a]/75 backdrop-blur-md">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 via-amber-500 to-orange-600 flex items-center justify-center shadow-lg shadow-amber-500/30 font-display font-black text-slate-950 text-lg shrink-0 rotate-[-4deg]">
+        7
+      </div>
+      <div class="leading-tight min-w-0">
+        <div class="font-display font-extrabold text-base sm:text-lg tracking-tight text-white flex items-center gap-2">
+          <span>FLIP 7</span>
+          <span id="roomPill" class="hidden text-[11px] font-mono px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/35 tracking-wider"></span>
+        </div>
+        <div id="headerSub" class="text-[11px] text-slate-400 truncate">Press-your-luck card game • 3+ players</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="voiceTopBtn" class="hidden px-2.5 h-8 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-bold flex items-center gap-1 transition" title="Toggle Voice Chat">
+        <span id="voiceTopIcon">🎙️</span><span id="voiceTopLabel" class="hidden sm:inline">Voice</span>
+      </button>
+      <button id="chatTopBtn" class="hidden relative px-2.5 h-8 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/35 text-sky-200 text-xs font-bold flex items-center gap-1 transition" title="Open Group Chat">
+        <span>💬</span><span class="hidden sm:inline">Chat</span>
+        <span id="chatUnreadBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center">0</span>
+      </button>
+      <button id="inviteTopBtn" class="hidden px-2.5 sm:px-3 py-1.5 rounded-lg bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/35 text-amber-200 text-xs font-bold flex items-center gap-1.5 transition">
+        <span>🔗</span><span class="hidden sm:inline">Invite Link</span>
+      </button>
+      <button id="rulesBtn" title="How to Play" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-sm font-bold flex items-center justify-center transition">?</button>
+      <button id="oddsToggleBtn" title="Toggle Bust Risk Meter" class="px-2 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-bold flex items-center gap-1 transition">
+        <span>📊</span><span class="hidden md:inline">Odds</span>
+      </button>
+      <button id="musicBtn" title="Toggle Background Groove" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-sm flex items-center justify-center transition">🎵</button>
+      <button id="soundBtn" title="Toggle Sound Effects" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-sm flex items-center justify-center transition">🔊</button>
+      <button id="leaveBtn" class="hidden px-2.5 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/30 text-rose-200 text-xs font-bold transition">Exit</button>
+    </div>
+  </header>
+
+  <!-- Toast / Action Callout -->
+  <div id="toastArea" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-md px-3"></div>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="relative z-10 flex-1 flex flex-col">
+
+    <!-- ==================== VIEW 1: LANDING / CREATE OR JOIN ==================== -->
+    <section id="viewHome" class="flex-1 flex items-center justify-center px-4 py-6 sm:py-10">
+      <div class="w-full max-w-3xl grid md:grid-cols-12 gap-5 items-stretch">
+
+        <!-- Left Hero Showcase -->
+        <div class="md:col-span-6 glass-panel rounded-3xl p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-bold mb-4">
+              <span>✨</span> Online P2P Link • Zero Server Needed
+            </div>
+            <h1 class="font-display text-4xl sm:text-5xl font-black leading-[1.03] tracking-tight text-white">
+              Push Your Luck.<br />
+              <span class="bg-gradient-to-r from-amber-300 via-yellow-200 to-orange-400 bg-clip-text text-transparent">Flip 7 to Win.</span>
+            </h1>
+            <p class="mt-3 text-sm text-slate-300 leading-relaxed">
+              Race friends to <strong class="text-white">200 points</strong> without drawing a duplicate number. Unleash <span class="text-sky-300 font-semibold">Freeze</span>, <span class="text-orange-300 font-semibold">Flip Three</span>, and <span class="text-emerald-300 font-semibold">Second Chance</span> in real time!
+            </p>
+          </div>
+
+          <!-- Decorative Fanned Cards -->
+          <div class="mt-6 flex items-center justify-center gap-0 h-28 relative">
+            <div class="playing-card nc-12 sm" style="transform: rotate(-16deg) translateY(8px); animation-delay:0.05s;">
+              <span class="card-corner-tl">12</span><span class="text-xl">12</span><span class="card-corner-br">12</span>
+            </div>
+            <div class="playing-card ac-freeze sm -ml-3" style="transform: rotate(-6deg) translateY(0px); animation-delay:0.12s;">
+              <span class="text-xl">❄️</span><span class="text-[7px] tracking-wider uppercase mt-0.5">Freeze</span>
+            </div>
+            <div class="playing-card nc-7" style="transform: rotate(2deg) translateY(-6px); animation-delay:0.2s; z-index:3;">
+              <div class="card-inner-frame"></div>
+              <span class="card-corner-tl">7</span><span class="text-3xl">7</span><span class="card-corner-br">7</span>
+            </div>
+            <div class="playing-card mc-x2 sm -ml-3" style="transform: rotate(10deg) translateY(2px); animation-delay:0.28s; z-index:2;">
+              <span class="text-xl">×2</span><span class="text-[7px] uppercase tracking-wider">Score</span>
+            </div>
+            <div class="playing-card ac-flip3 sm -ml-3" style="transform: rotate(18deg) translateY(10px); animation-delay:0.35s;">
+              <span class="text-xl">🔥</span><span class="text-[7px] tracking-wider uppercase mt-0.5">Flip 3</span>
+            </div>
+          </div>
+
+          <div class="mt-5 grid grid-cols-3 gap-2 text-center text-[11px] text-slate-300">
+            <div class="rounded-xl bg-white/5 border border-white/10 py-2 px-1">
+              <div class="font-bold text-white text-sm">3–18</div>
+              <div>Players</div>
+            </div>
+            <div class="rounded-xl bg-white/5 border border-white/10 py-2 px-1">
+              <div class="font-bold text-amber-300 text-sm">94</div>
+              <div>Cards</div>
+            </div>
+            <div class="rounded-xl bg-white/5 border border-white/10 py-2 px-1">
+              <div class="font-bold text-emerald-300 text-sm">+15</div>
+              <div>Flip 7 Bonus</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Create / Join Card -->
+        <div class="md:col-span-6 glass-panel rounded-3xl p-6 sm:p-7 flex flex-col justify-center gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5" for="playerNameInput">Your Name</label>
+            <input id="playerNameInput" type="text" maxlength="16" placeholder="e.g. Alex, Priya, Sam..."
+              class="w-full px-4 py-3 rounded-xl bg-slate-950/70 border border-white/15 focus:border-amber-400 focus:outline-none text-white font-semibold placeholder:text-slate-500 transition" />
+          </div>
+
+          <!-- Avatar Picker -->
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Pick Your Avatar</div>
+            <div id="avatarPicker" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Target Score Picker -->
+          <div class="flex items-center justify-between gap-2 bg-white/5 rounded-xl px-3.5 py-2.5 border border-white/10">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Win Target</span>
+            <div id="targetPicker" class="flex gap-1.5">
+              <button data-target="100" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white/5 text-slate-300 hover:bg-white/15 transition">100</button>
+              <button data-target="150" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white/5 text-slate-300 hover:bg-white/15 transition">150</button>
+              <button data-target="200" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 transition">200</button>
+              <button data-target="300" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-white/5 text-slate-300 hover:bg-white/15 transition">300</button>
+            </div>
+          </div>
+
+          <button id="createRoomBtn" class="btn-primary w-full py-3.5 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2">
+            <span>🎮</span> Create Online Room (Share Link)
+          </button>
+
+          <div class="flex items-center gap-3 text-[11px] uppercase tracking-wider text-slate-500 font-bold">
+            <div class="h-px flex-1 bg-white/10"></div>
+            <span>or join a friend</span>
+            <div class="h-px flex-1 bg-white/10"></div>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="joinCodeInput" type="text" maxlength="6" placeholder="ROOM CODE"
+              class="flex-1 px-4 py-3 rounded-xl bg-slate-950/70 border border-white/15 focus:border-sky-400 focus:outline-none text-white font-mono uppercase tracking-widest text-sm placeholder:text-slate-500" />
+            <button id="joinRoomBtn" class="px-5 py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition shrink-0">
+              Join
+            </button>
+          </div>
+
+          <button id="quickBotsBtn" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition">
+            <span>🤖</span> Instant Play vs 3 Smart Bots (Solo Test)
+          </button>
+
+          <p id="connStatusHome" class="text-center text-xs text-slate-400 min-h-[1rem]"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: LOBBY ==================== -->
+    <section id="viewLobby" class="hidden flex-1 flex items-center justify-center px-3 sm:px-5 py-5">
+      <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+        <!-- Left: Room Details & Players -->
+        <div class="lg:col-span-7 glass-panel rounded-3xl p-5 sm:p-6 flex flex-col gap-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-300">Game Lobby</div>
+              <h2 class="font-display text-2xl sm:text-3xl font-black text-white">Room <span id="lobbyRoomCode" class="font-mono text-amber-300 tracking-widest">------</span></h2>
+            </div>
+            <div id="lobbyNetBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/15 border border-emerald-400/35 text-emerald-300">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>Ready</span>
+            </div>
+          </div>
+
+          <!-- Share Invite Link Box -->
+          <div class="rounded-2xl bg-slate-950/60 border border-amber-400/30 p-3 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+            <div class="flex-1 min-w-0">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-300/90 mb-0.5">Shareable Invite Link</div>
+              <input id="inviteLinkInput" readonly type="text"
+                class="w-full bg-transparent text-xs sm:text-sm font-mono text-slate-200 focus:outline-none truncate" />
+            </div>
+            <button id="copyLinkBtn" class="btn-primary px-4 py-2.5 rounded-xl text-xs sm:text-sm whitespace-nowrap flex items-center justify-center gap-1.5">
+              <span>📋</span> Copy Link
+            </button>
+          </div>
+
+          <!-- Players List -->
+          <div class="flex-1">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Players (<span id="lobbyPlayerCount">0</span>) • Min 3 to Start</span>
+              <span class="text-xs text-slate-400">Target: <strong id="lobbyTarget" class="text-white">200</strong> pts</span>
+            </div>
+            <div id="lobbyPlayersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          </div>
+
+          <!-- Host Controls -->
+          <div id="hostLobbyControls" class="flex flex-wrap gap-2.5 pt-2 border-t border-white/10">
+            <button id="addBotBtn" class="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+              <span>➕🤖</span> Add Bot
+            </button>
+            <button id="startGameBtn" class="btn-emerald flex-1 min-w-[180px] py-3 px-5 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2">
+              <span>🚀</span> Start Flip 7
+            </button>
+          </div>
+
+          <div id="guestLobbyNote" class="hidden text-center text-sm text-slate-300 py-2 rounded-xl bg-white/5 border border-white/10">
+            Waiting for the host to start the game... Chat &amp; hop on voice while you wait!
+          </div>
+
+          <p id="lobbyWarn" class="text-center text-xs text-amber-300 min-h-[1rem]"></p>
+        </div>
+
+        <!-- Right: Group Chat & Voice Lounge -->
+        <div class="lg:col-span-5 glass-panel rounded-3xl p-4 sm:p-5 flex flex-col gap-3 min-h-[420px] max-h-[640px] border border-sky-400/25">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+            <div>
+              <h3 class="font-display font-extrabold text-base text-white flex items-center gap-1.5">
+                <span>💬</span> Lobby Group Chat
+              </h3>
+              <p class="text-[11px] text-slate-400">Live P2P text &amp; voice across networks</p>
+            </div>
+            <span id="voiceCountPill" class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold text-slate-300">
+              🔇 0 in voice
+            </span>
+          </div>
+
+          <!-- Voice Chat Control Bar -->
+          <div class="rounded-2xl bg-slate-950/60 border border-emerald-400/25 p-2.5 flex flex-col gap-2">
+            <div class="flex items-center gap-2">
+              <button id="voiceJoinBtn" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
+                <span>🎙️</span> Join Voice Chat
+              </button>
+              <button id="voiceMuteBtn" class="hidden flex-1 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                <span>🎤</span> Mute Mic
+              </button>
+              <button id="voiceLeaveBtn" class="hidden px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-rose-200 font-bold text-xs transition">
+                Leave
+              </button>
+            </div>
+            <div id="voiceMembersRow" class="flex flex-wrap gap-1.5 min-h-[1.25rem]">
+              <span class="text-[11px] text-slate-500 italic">Tap Join Voice to talk with friends in this room.</span>
+            </div>
+          </div>
+
+          <!-- Chat Message Stream -->
+          <div id="lobbyChatMessages" class="flex-1 overflow-y-auto flex flex-col gap-2 pr-1 min-h-[180px]"></div>
+
+          <!-- Quick Emoji Bar -->
+          <div class="flex items-center gap-1.5">
+            <button data-chat-emoji="👋" class="chat-quick-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-xs transition">👋 Hi!</button>
+            <button data-chat-emoji="🔥" class="chat-quick-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-xs transition">🔥 Ready</button>
+            <button data-chat-emoji="😂" class="chat-quick-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-xs transition">😂</button>
+            <button data-chat-emoji="⏳" class="chat-quick-btn px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-xs transition">⏳ Wait</button>
+          </div>
+
+          <!-- Chat Input -->
+          <div class="flex gap-2">
+            <input id="lobbyChatInput" type="text" maxlength="200" placeholder="Type a message..."
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-950/70 border border-white/15 focus:border-sky-400 focus:outline-none text-white text-xs sm:text-sm placeholder:text-slate-500" />
+            <button id="lobbyChatSendBtn" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs sm:text-sm transition shrink-0">
+              Send
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: GAME TABLE ==================== -->
+    <section id="viewGame" class="hidden flex-1 flex flex-col px-2.5 sm:px-5 py-3 gap-3 max-w-7xl w-full mx-auto">
+
+      <!-- Round & Deck Top Strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 bg-[#0a1b24]/80 border border-white/10 rounded-2xl px-3.5 py-2.5 backdrop-blur-md">
+        <div class="flex items-center gap-3">
+          <div class="text-center px-2.5 py-1 rounded-xl bg-white/5 border border-white/10">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Round</div>
+            <div id="roundNumDisplay" class="font-display font-black text-lg text-white leading-tight">1</div>
+          </div>
+          <div>
+            <div id="turnBannerText" class="text-sm sm:text-base font-extrabold text-amber-300 leading-tight">Dealing cards...</div>
+            <div id="turnSubText" class="text-[11px] text-slate-400 leading-tight">First to 200 wins</div>
+          </div>
+        </div>
+
+        <!-- Mini Deck & Discard Status -->
+        <div class="flex items-center gap-3">
+          <div id="oddsMeterWrap" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-white/10">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bust Risk</span>
+            <div class="w-16 h-2 rounded-full bg-white/10 overflow-hidden">
+              <div id="oddsBar" class="h-full bg-emerald-400 transition-all duration-300" style="width:0%"></div>
+            </div>
+            <span id="oddsPct" class="text-xs font-mono font-bold text-emerald-300">0%</span>
+          </div>
+
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-white/10 text-xs">
+            <span class="text-amber-300 font-bold">🃏 <span id="deckCountDisplay">94</span></span>
+            <span class="text-slate-600">|</span>
+            <span class="text-slate-400">Discard <span id="discardCountDisplay">0</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Last Drawn Card Spotlight + Quick Reactions -->
+      <div class="flex items-center justify-between gap-2 px-1">
+        <div id="lastEventChip" class="text-xs text-slate-300 bg-white/5 border border-white/10 rounded-full px-3 py-1 truncate max-w-[65%]">
+          Welcome to Flip 7!
+        </div>
+        <div class="flex items-center gap-1">
+          <button data-emoji="🔥" class="react-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/20 text-sm transition hover:scale-110">🔥</button>
+          <button data-emoji="😱" class="react-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/20 text-sm transition hover:scale-110">😱</button>
+          <button data-emoji="🥶" class="react-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/20 text-sm transition hover:scale-110">🥶</button>
+          <button data-emoji="😂" class="react-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/20 text-sm transition hover:scale-110">😂</button>
+          <button data-emoji="🎉" class="react-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/20 text-sm transition hover:scale-110">🎉</button>
+        </div>
+      </div>
+
+      <!-- Players Table Grid -->
+      <div id="playersGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 flex-1 items-start"></div>
+
+      <!-- Sticky Bottom Action Dock -->
+      <div class="sticky bottom-2 z-20 mt-auto">
+        <div class="glass-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 border border-amber-400/25">
+          <!-- My Live Round Summary -->
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="deck-stack hidden sm:block !w-12 !h-16" id="quickDeckDraw" title="Click to Hit on your turn">
+              <div class="deck-back !rounded-lg !border-[1.5px]">
+                <span class="font-display font-black text-amber-300 text-sm">F7</span>
+              </div>
+            </div>
+            <div class="min-w-0">
+              <div id="dockLabel" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Your Round Score</div>
+              <div class="flex items-baseline gap-2">
+                <span id="dockRoundPts" class="font-display font-black text-2xl text-white">0</span>
+                <span id="dockTotalPts" class="text-xs text-slate-400">/ 0 total</span>
+                <span id="dockMobileOdds" class="sm:hidden text-[11px] font-mono font-bold text-emerald-300"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex items-center gap-2.5 flex-1 sm:flex-none justify-end">
+            <button id="hitBtn" disabled class="btn-primary flex-1 sm:flex-none px-6 sm:px-8 py-3.5 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2">
+              <span>🃏</span> HIT
+            </button>
+            <button id="stayBtn" disabled class="btn-emerald flex-1 sm:flex-none px-6 sm:px-8 py-3.5 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2">
+              <span>🛡️</span> STAY
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: ACTION TARGET PICKER ==================== -->
+  <div id="targetModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl p-6 max-w-md w-full border-2 border-amber-400/50 text-center flex flex-col gap-4">
+      <div id="targetModalIcon" class="text-5xl mx-auto animate-bounce">❄️</div>
+      <div>
+        <h3 id="targetModalTitle" class="font-display text-2xl font-black text-white">Choose a Target</h3>
+        <p id="targetModalDesc" class="text-sm text-slate-300 mt-1">Select which active player receives this card.</p>
+      </div>
+      <div id="targetModalButtons" class="flex flex-col gap-2 max-h-64 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ROUND SUMMARY ==================== -->
+  <div id="roundModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl p-6 max-w-lg w-full border border-amber-400/40 flex flex-col gap-4">
+      <div class="text-center">
+        <div id="roundModalBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/40 mb-2">
+          Round Complete
+        </div>
+        <h3 id="roundModalTitle" class="font-display text-3xl font-black text-white">Round 1 Scores</h3>
+        <p id="roundModalSub" class="text-xs text-slate-400 mt-1"></p>
+      </div>
+      <div id="roundSummaryList" class="flex flex-col gap-2 max-h-72 overflow-y-auto pr-1"></div>
+      <div class="flex gap-2 pt-2">
+        <button id="nextRoundBtn" class="btn-primary flex-1 py-3.5 rounded-xl text-base font-extrabold">
+          Next Round →
+        </button>
+      </div>
+      <p id="nextRoundGuestNote" class="hidden text-center text-xs text-slate-400">Waiting for host to start the next round...</p>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GAME WINNER ==================== -->
+  <div id="winnerModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl p-7 max-w-lg w-full border-2 border-yellow-300/60 text-center flex flex-col gap-5">
+      <div class="text-6xl">🏆</div>
+      <div>
+        <div class="text-xs font-extrabold uppercase tracking-widest text-yellow-300">Champion!</div>
+        <h3 id="winnerName" class="font-display text-3xl sm:text-4xl font-black text-white mt-1">Player Wins!</h3>
+        <p id="winnerScore" class="text-lg font-bold text-amber-300 mt-1">215 points</p>
+      </div>
+      <div id="finalStandingsList" class="flex flex-col gap-2 text-left max-h-56 overflow-y-auto"></div>
+      <div class="flex gap-2.5">
+        <button id="playAgainBtn" class="btn-primary flex-1 py-3.5 rounded-xl text-base">
+          🔄 Play Again
+        </button>
+        <button id="backHomeBtn" class="px-5 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm transition">
+          Home
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: RULES ==================== -->
+  <div id="rulesModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl p-6 max-w-lg w-full flex flex-col gap-4 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display text-2xl font-black text-white">How to Play Flip 7</h3>
+        <button id="closeRulesBtn" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold">✕</button>
+      </div>
+      <div class="text-sm text-slate-300 space-y-3 leading-relaxed">
+        <p><strong class="text-amber-300">Goal:</strong> Be the player with the highest score at the end of a round once someone reaches <strong class="text-white">200 points</strong> (or your lobby target).</p>
+        <p><strong class="text-amber-300">Special 94-Card Deck:</strong> Contains twelve <strong class="text-white">12s</strong>, eleven <strong class="text-white">11s</strong>, ten <strong class="text-white">10s</strong>… down to one <strong class="text-white">1</strong>, plus one <strong class="text-white">0</strong> (worth 0 pts, counts toward Flip 7).</p>
+        <p><strong class="text-amber-300">Hit or Stay:</strong> On your turn, <strong class="text-white">Hit</strong> to draw another card or <strong class="text-white">Stay</strong> to bank your points safely. Draw a duplicate number and you <strong class="text-rose-400">Bust</strong> (0 pts this round)!</p>
+        <p><strong class="text-yellow-300">Flip 7 Bonus (+15):</strong> Collect <strong class="text-white">7 unique number cards</strong> in one round to end the round immediately for everyone and earn <strong class="text-yellow-300">+15 bonus points</strong>!</p>
+        <div class="grid grid-cols-1 gap-2 pt-1">
+          <div class="rounded-xl bg-sky-500/15 border border-sky-400/30 p-2.5"><strong class="text-sky-300">❄️ Freeze (×3):</strong> Target any active player — they immediately bank their points and sit out the round.</div>
+          <div class="rounded-xl bg-orange-500/15 border border-orange-400/30 p-2.5"><strong class="text-orange-300">🔥 Flip Three (×3):</strong> Target any active player — they must draw 3 cards in a row! Extra actions trigger right after.</div>
+          <div class="rounded-xl bg-emerald-500/15 border border-emerald-400/30 p-2.5"><strong class="text-emerald-300">💚 Second Chance (×3):</strong> Saves you once from a duplicate number! Hold max 1; extras must be gifted.</div>
+          <div class="rounded-xl bg-amber-500/15 border border-amber-400/30 p-2.5"><strong class="text-amber-300">✨ Modifiers (+2 to +10 &amp; ×2):</strong> Never cause busts and don't count toward 7. Score = <em>(Numbers × 2 if ×2) + Plus Cards + 15 if Flip 7</em>.</div>
+        </div>
+      </div>
+      <button id="gotItRulesBtn" class="btn-primary w-full py-3 rounded-xl text-sm">Got It — Let's Play!</button>
+    </div>
+  </div>
+
+  <!-- ==================== DRAWER: IN-GAME GROUP CHAT ==================== -->
+  <div id="chatDrawer" class="hidden fixed right-3 bottom-20 z-40 w-[calc(100%-1.5rem)] max-w-sm glass-panel rounded-3xl p-4 flex flex-col gap-3 border border-sky-400/40 shadow-2xl max-h-[65vh]">
+    <div class="flex items-center justify-between pb-2 border-b border-white/10">
+      <div class="font-display font-extrabold text-sm text-white flex items-center gap-1.5">
+        <span>💬</span> Group Chat <span id="drawerVoiceStatus" class="text-[10px] font-sans font-bold text-slate-400"></span>
+      </div>
+      <button id="closeChatDrawerBtn" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold">✕</button>
+    </div>
+    <div id="drawerChatMessages" class="flex-1 overflow-y-auto flex flex-col gap-2 pr-1 min-h-[160px] max-h-[42vh]"></div>
+    <div class="flex gap-2">
+      <input id="drawerChatInput" type="text" maxlength="200" placeholder="Message players..."
+        class="flex-1 px-3 py-2 rounded-xl bg-slate-950/70 border border-white/15 focus:border-sky-400 focus:outline-none text-white text-xs placeholder:text-slate-500" />
+      <button id="drawerChatSendBtn" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs transition shrink-0">
+        Send
+      </button>
+    </div>
+  </div>
+
+  <!-- Hidden container for remote WebRTC voice audio streams -->
+  <div id="remoteAudioContainer" class="hidden"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ==================== CONSTANTS & UTILITIES ====================
+  const AVATARS = ['🦊','🐼','🦁','🐯','🐸','🐙','🦄','🐲','😎','🤖','🎲','🚀'];
+  const BOT_NAMES = ['Riya', 'Kabir', 'Zara', 'Arjun', 'Maya', 'Leo', 'Nina', 'Devon', 'Kira', 'Ravi', 'Sana', 'Max'];
+  const ROOM_PREFIX = 'flip7-live-v1-';
+  const PEER_ICE_CONFIG = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' }
+    ]
+  };
+
+  function secureRand() {
+    if (window.crypto && window.crypto.getRandomValues) {
+      const buf = new Uint32Array(1);
+      window.crypto.getRandomValues(buf);
+      return buf[0] / 4294967296;
+    }
+    return Math.random();
+  }
+
+  function shuffleArray(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(secureRand() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function uid() {
+    return 'p_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+  }
+
+  function genRoomCode() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let s = '';
+    for (let i = 0; i < 6; i++) s += chars[Math.floor(secureRand() * chars.length)];
+    return s;
+  }
+
+  function buildDeck(decks = 1) {
+    const cards = [];
+    let cid = 1;
+    for (let d = 0; d < decks; d++) {
+      // 0 card (x1)
+      cards.push({ id: `c_${cid++}`, kind: 'number', value: 0 });
+      // 1..12 cards (qty = value)
+      for (let v = 1; v <= 12; v++) {
+        for (let k = 0; k < v; k++) {
+          cards.push({ id: `c_${cid++}`, kind: 'number', value: v });
+        }
+      }
+      // Score modifiers
+      [2, 4, 6, 8, 10].forEach(val => cards.push({ id: `c_${cid++}`, kind: 'modifier', mod: 'plus', value: val }));
+      cards.push({ id: `c_${cid++}`, kind: 'modifier', mod: 'x2', value: 2 });
+      // Action cards (3 each)
+      for (let i = 0; i < 3; i++) {
+        cards.push({ id: `c_${cid++}`, kind: 'action', action: 'freeze' });
+        cards.push({ id: `c_${cid++}`, kind: 'action', action: 'flip3' });
+        cards.push({ id: `c_${cid++}`, kind: 'action', action: 'second_chance' });
+      }
+    }
+    return shuffleArray(cards);
+  }
+
+  function calcScore(player) {
+    if (player.status === 'busted') return 0;
+    const numSum = player.numbers.reduce((s, c) => s + c.value, 0);
+    const hasX2 = player.modifiers.some(m => m.mod === 'x2');
+    const plusSum = player.modifiers.filter(m => m.mod === 'plus').reduce((s, m) => s + m.value, 0);
+    const flip7Bonus = player.isFlip7 ? 15 : 0;
+    return (hasX2 ? numSum * 2 : numSum) + plusSum + flip7Bonus;
+  }
+
+  function calcBustRisk(player, deck) {
+    if (!deck || deck.length === 0 || !player || player.numbers.length === 0) return 0;
+    const owned = new Set(player.numbers.map(c => c.value));
+    const danger = deck.filter(c => c.kind === 'number' && owned.has(c.value)).length;
+    return Math.round((danger / deck.length) * 100);
+  }
+
+  // ==================== WEB AUDIO SYNTH ENGINE ====================
+  const SFX = {
+    ctx: null,
+    muted: false,
+    musicOn: false,
+    musicTimer: null,
+    beatStep: 0,
+
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    },
+
+    tone(freq, dur, type = 'triangle', gainVal = 0.14, delay = 0, freqEnd = null) {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (freqEnd !== null) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + dur);
+      }
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainVal, now + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    },
+
+    noise(dur, filterFreq = 1800, gainVal = 0.11, delay = 0) {
+      if (this.muted) return;
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime + delay;
+      const len = Math.floor(this.ctx.sampleRate * dur);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(filterFreq, now);
+      filter.Q.setValueAtTime(1.1, now);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
+      src.start(now);
+      src.stop(now + dur + 0.01);
+    },
+
+    play(name, extra = 0) {
+      if (this.muted) return;
+      this.init();
+      switch (name) {
+        case 'click':
+          this.tone(520, 0.06, 'sine', 0.08, 0, 680);
+          break;
+        case 'deal':
+          this.noise(0.085, 2200, 0.11);
+          this.tone(240 + extra * 35, 0.08, 'triangle', 0.06, 0.01, 420 + extra * 45);
+          break;
+        case 'number': {
+          // Ascending harmonic excitement based on unique count (1..6)
+          const notes = [330, 392, 440, 523, 587, 659, 784];
+          const base = notes[Math.min(6, Math.max(0, extra - 1))];
+          this.noise(0.07, 2600, 0.09);
+          this.tone(base, 0.18, 'triangle', 0.14, 0.02);
+          this.tone(base * 1.25, 0.15, 'sine', 0.07, 0.06);
+          break;
+        }
+        case 'modifier':
+          this.tone(587, 0.14, 'triangle', 0.13, 0);
+          this.tone(784, 0.16, 'triangle', 0.13, 0.07);
+          this.tone(1046, 0.24, 'sine', 0.11, 0.14);
+          break;
+        case 'stay':
+          this.tone(392, 0.16, 'triangle', 0.12, 0);
+          this.tone(494, 0.16, 'triangle', 0.12, 0.08);
+          this.tone(587, 0.28, 'sine', 0.13, 0.16);
+          break;
+        case 'bust':
+          this.noise(0.28, 700, 0.18);
+          this.tone(240, 0.28, 'sawtooth', 0.16, 0, 75);
+          this.tone(160, 0.36, 'square', 0.10, 0.1, 55);
+          break;
+        case 'freeze':
+          this.noise(0.22, 4600, 0.11);
+          [1320, 1568, 2093, 2637].forEach((f, i) => {
+            this.tone(f, 0.25, 'sine', 0.08, i * 0.045, f * 0.96);
+          });
+          break;
+        case 'flip3':
+          [320, 460, 620].forEach((f, i) => {
+            this.noise(0.06, 2200 + i * 500, 0.1, i * 0.08);
+            this.tone(f, 0.12, 'sawtooth', 0.08, i * 0.08, f * 1.25);
+          });
+          break;
+        case 'second_chance':
+          this.tone(523, 0.2, 'sine', 0.12, 0);
+          this.tone(659, 0.2, 'sine', 0.12, 0.08);
+          this.tone(784, 0.25, 'sine', 0.12, 0.16);
+          this.tone(1046, 0.4, 'triangle', 0.14, 0.24);
+          break;
+        case 'saved':
+          this.tone(440, 0.12, 'triangle', 0.14, 0, 880);
+          this.tone(659, 0.18, 'sine', 0.13, 0.09);
+          this.tone(1174, 0.35, 'triangle', 0.15, 0.18);
+          break;
+        case 'flip7':
+          [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => {
+            this.tone(f, 0.36, 'triangle', 0.14, i * 0.065);
+            this.tone(f * 0.5, 0.3, 'sine', 0.06, i * 0.065);
+          });
+          this.noise(0.25, 3600, 0.09, 0.2);
+          break;
+        case 'win': {
+          const seq = [523, 523, 659, 784, 659, 1046];
+          const times = [0, 0.14, 0.28, 0.42, 0.62, 0.78];
+          seq.forEach((f, i) => {
+            this.tone(f, i === seq.length - 1 ? 0.65 : 0.18, 'triangle', 0.15, times[i]);
+            this.tone(f * 1.5, i === seq.length - 1 ? 0.55 : 0.14, 'sine', 0.06, times[i]);
+          });
+          break;
+        }
+        case 'react':
+          this.tone(680, 0.09, 'sine', 0.08, 0, 960);
+          break;
+        case 'join':
+          this.tone(440, 0.1, 'sine', 0.09, 0);
+          this.tone(660, 0.18, 'triangle', 0.1, 0.08);
+          break;
+      }
+    },
+
+    toggleMusic() {
+      this.musicOn = !this.musicOn;
+      if (this.musicOn && !this.muted) {
+        this.init();
+        this.startMusic();
+      } else {
+        this.stopMusic();
+      }
+      return this.musicOn;
+    },
+
+    startMusic() {
+      this.stopMusic();
+      const bass = [130.8, 130.8, 146.8, 164.8, 196.0, 174.6, 164.8, 146.8];
+      const pad = [261.6, 329.6, 392.0, 329.6, 293.7, 349.2, 440.0, 392.0];
+      this.musicTimer = setInterval(() => {
+        if (!this.musicOn || this.muted) return;
+        const i = this.beatStep % 8;
+        this.tone(bass[i], 0.24, 'triangle', 0.032, 0);
+        if (this.beatStep % 2 === 0) {
+          this.tone(pad[i], 0.42, 'sine', 0.018, 0);
+        }
+        if (this.beatStep % 4 === 2) {
+          this.noise(0.04, 4200, 0.016, 0);
+        }
+        this.beatStep++;
+      }, 270);
+    },
+
+    stopMusic() {
+      if (this.musicTimer) {
+        clearInterval(this.musicTimer);
+        this.musicTimer = null;
+      }
+    }
+  };
+
+  // ==================== APP STATE ====================
+  let myId = uid();
+  let myName = '';
+  let myAvatar = AVATARS[0];
+  let chosenTarget = 200;
+  let showOdds = true;
+  let role = null; // 'host' | 'guest' | 'solo'
+  let roomCode = '';
+  let peer = null;
+  let hostConn = null;
+  let guestConns = {}; // peerId -> DataConnection
+  let peerToPlayer = {}; // peerId -> playerId
+  let lastAnimatedIds = new Set();
+  let botTimer = null;
+  let chatMessages = []; // { id, senderId, name, avatar, text, system, ts }
+  let unreadChat = 0;
+  let chatDrawerOpen = false;
+
+  // WebRTC Voice Chat state
+  let localStream = null;
+  let inVoice = false;
+  let isMuted = false;
+  let voicePeerIds = {}; // peerId -> { playerId, name, avatar }
+  let voiceCalls = {};   // peerId -> MediaConnection
+  let voiceAudios = {};  // peerId -> <audio> element
+  let speakingSet = new Set(); // playerIds currently speaking
+  let voiceMonitorTimer = null;
+  let voiceAnalyserCtx = null;
+  let peerAnalysers = {}; // playerId -> AnalyserNode
+
+  let game = {
+    phase: 'lobby', // lobby | dealing | playing | round_end | game_over
+    targetScore: 200,
+    round: 1,
+    dealerIndex: 0,
+    activeIndex: 0,
+    players: [],
+    deck: [],
+    discard: [],
+    pendingAction: null, // { type: 'freeze'|'flip3'|'second_chance', actorId, reason }
+    actionQueue: [], // queued actions during Flip Three
+    flipThreeRemaining: 0,
+    flipThreeTargetId: null,
+    roundWinnerReason: '',
+    lastEvent: 'Waiting for players...',
+    fxEvent: null // { type, text, color, ts }
+  };
+
+  // Restore saved name/avatar safely
+  try {
+    myName = localStorage.getItem('flip7_name') || '';
+    const av = localStorage.getItem('flip7_avatar');
+    if (av && AVATARS.includes(av)) myAvatar = av;
+  } catch (e) {}
+
+  // ==================== DOM REFS ====================
+  const $ = id => document.getElementById(id);
+
+  // ==================== VISUAL FX HELPERS ====================
+  function triggerFlash(color = 'rgba(255,77,109,0.28)', ms = 240) {
+    const el = $('screenFlash');
+    el.style.background = color;
+    el.style.opacity = '1';
+    setTimeout(() => { el.style.opacity = '0'; }, ms);
+  }
+
+  function showToast(text, tone = 'amber') {
+    const tones = {
+      amber: 'bg-amber-500/90 text-slate-950 border-amber-200',
+      red: 'bg-rose-600/95 text-white border-rose-200',
+      ice: 'bg-sky-500/95 text-slate-950 border-sky-200',
+      emerald: 'bg-emerald-500/95 text-slate-950 border-emerald-200',
+      violet: 'bg-violet-500/95 text-white border-violet-200'
+    };
+    const div = document.createElement('div');
+    div.className = `toast-banner px-4 py-2 rounded-full border font-extrabold text-xs sm:text-sm shadow-2xl ${tones[tone] || tones.amber}`;
+    div.textContent = text;
+    $('toastArea').appendChild(div);
+    setTimeout(() => div.remove(), 2500);
+  }
+
+  function spawnFloatingEmoji(emoji, senderName = '') {
+    const el = document.createElement('div');
+    el.className = 'floating-reaction flex flex-col items-center';
+    el.style.left = (15 + Math.random() * 70) + '%';
+    el.innerHTML = `<span>${emoji}</span>${senderName ? `<span class="text-[10px] font-bold bg-black/60 text-white px-2 py-0.5 rounded-full mt-0.5">${escapeHtml(senderName)}</span>` : ''}`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 2300);
+  }
+
+  function fireConfetti(big = false) {
+    if (typeof confetti !== 'function') return;
+    if (big) {
+      const end = Date.now() + 1800;
+      (function frame() {
+        confetti({ particleCount: 5, angle: 60, spread: 60, origin: { x: 0 } });
+        confetti({ particleCount: 5, angle: 120, spread: 60, origin: { x: 1 } });
+        if (Date.now() < end) requestAnimationFrame(frame);
+      })();
+    } else {
+      confetti({ particleCount: 70, spread: 70, origin: { y: 0.6 } });
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
+  }
+
+  function handleFxEvent(fx) {
+    if (!fx) return;
+    if (fx.type === 'bust') {
+      SFX.play('bust');
+      triggerFlash('rgba(255,77,109,0.34)', 300);
+      showToast(fx.text, 'red');
+      document.body.classList.remove('anim-shake');
+      void document.body.offsetWidth;
+      document.body.classList.add('anim-shake');
+      setTimeout(() => document.body.classList.remove('anim-shake'), 550);
+    } else if (fx.type === 'freeze') {
+      SFX.play('freeze');
+      triggerFlash('rgba(56,189,248,0.28)', 280);
+      showToast(fx.text, 'ice');
+    } else if (fx.type === 'flip3') {
+      SFX.play('flip3');
+      triggerFlash('rgba(249,115,22,0.24)', 240);
+      showToast(fx.text, 'amber');
+    } else if (fx.type === 'second_chance') {
+      SFX.play('second_chance');
+      showToast(fx.text, 'emerald');
+    } else if (fx.type === 'saved') {
+      SFX.play('saved');
+      triggerFlash('rgba(52,211,153,0.3)', 280);
+      showToast(fx.text, 'emerald');
+    } else if (fx.type === 'flip7') {
+      SFX.play('flip7');
+      triggerFlash('rgba(250,204,21,0.36)', 380);
+      fireConfetti(false);
+      showToast(fx.text, 'amber');
+    } else if (fx.type === 'stay') {
+      SFX.play('stay');
+      showToast(fx.text, 'emerald');
+    } else if (fx.type === 'number') {
+      SFX.play('number', fx.count || 1);
+    } else if (fx.type === 'modifier') {
+      SFX.play('modifier');
+      showToast(fx.text, 'amber');
+    } else if (fx.type === 'win') {
+      SFX.play('win');
+      fireConfetti(true);
+    } else if (fx.type === 'deal') {
+      SFX.play('deal', fx.count || 0);
+    }
+  }
+
+  // ==================== NETWORKING (PeerJS WebRTC P2P) ====================
+  function getInviteUrl(code) {
+    const base = window.location.href.split('?')[0].split('#')[0];
+    return `${base}?room=${code}`;
+  }
+
+  function sanitizeStateForNetwork() {
+    return {
+      phase: game.phase,
+      targetScore: game.targetScore,
+      round: game.round,
+      dealerIndex: game.dealerIndex,
+      activeIndex: game.activeIndex,
+      players: game.players,
+      deckCount: game.deck.length,
+      discardCount: game.discard.length,
+      // Send minimal deck counts for bust risk odds without leaking next card order
+      deckNumberCounts: countDeckNumbers(game.deck),
+      pendingAction: game.pendingAction,
+      flipThreeRemaining: game.flipThreeRemaining,
+      flipThreeTargetId: game.flipThreeTargetId,
+      roundWinnerReason: game.roundWinnerReason,
+      lastEvent: game.lastEvent,
+      fxEvent: game.fxEvent
+    };
+  }
+
+  function countDeckNumbers(deck) {
+    const m = {};
+    for (const c of deck) {
+      if (c.kind === 'number') m[c.value] = (m[c.value] || 0) + 1;
+    }
+    return m;
+  }
+
+  function broadcastState(fx = null) {
+    if (fx) {
+      game.fxEvent = { ...fx, ts: Date.now() + Math.random() };
+      handleFxEvent(game.fxEvent);
+    } else {
+      game.fxEvent = null;
+    }
+    render();
+    if (role === 'host') {
+      const payload = { type: 'state', state: sanitizeStateForNetwork() };
+      Object.values(guestConns).forEach(conn => {
+        if (conn && conn.open) {
+          try { conn.send(payload); } catch (e) {}
+        }
+      });
+    }
+  }
+
+  function sendToHost(msg) {
+    if (hostConn && hostConn.open) {
+      try { hostConn.send(msg); } catch (e) {}
+    }
+  }
+
+  function broadcastReaction(emoji, name) {
+    SFX.play('react');
+    spawnFloatingEmoji(emoji, name);
+    if (role === 'host') {
+      Object.values(guestConns).forEach(c => {
+        if (c && c.open) try { c.send({ type: 'reaction', emoji, name }); } catch (e) {}
+      });
+    } else if (role === 'guest') {
+      sendToHost({ type: 'reaction', emoji, name });
+    }
+  }
+
+  function destroyPeer() {
+    leaveVoiceChat(true);
+    chatMessages = [];
+    unreadChat = 0;
+    chatDrawerOpen = false;
+    voicePeerIds = {};
+    if ($('chatDrawer')) $('chatDrawer').classList.add('hidden');
+    if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+    try { if (hostConn) hostConn.close(); } catch (e) {}
+    Object.values(guestConns).forEach(c => { try { c.close(); } catch (e) {} });
+    guestConns = {};
+    peerToPlayer = {};
+    hostConn = null;
+    try { if (peer) peer.destroy(); } catch (e) {}
+    peer = null;
+  }
+
+  function makePlayer(id, name, avatar, isBot = false, isHost = false) {
+    return {
+      id,
+      name,
+      avatar,
+      isBot,
+      isHost,
+      totalScore: 0,
+      lastRoundScore: 0,
+      numbers: [],
+      modifiers: [],
+      hasSecondChance: false,
+      status: 'active', // active | stayed | frozen | busted
+      isFlip7: false
+    };
+  }
+
+  function hostCreateRoom(isSolo = false) {
+    const cleanName = ($('playerNameInput').value.trim() || 'Player 1').slice(0, 16);
+    myName = cleanName;
+    saveProfile();
+    destroyPeer();
+
+    roomCode = genRoomCode();
+    role = isSolo ? 'solo' : 'host';
+    game = {
+      phase: 'lobby',
+      targetScore: chosenTarget,
+      round: 1,
+      dealerIndex: 0,
+      activeIndex: 0,
+      players: [makePlayer(myId, myName, myAvatar, false, true)],
+      deck: [],
+      discard: [],
+      pendingAction: null,
+      actionQueue: [],
+      flipThreeRemaining: 0,
+      flipThreeTargetId: null,
+      roundWinnerReason: '',
+      lastEvent: `${myName} created the room!`,
+      fxEvent: null
+    };
+
+    if (isSolo) {
+      for (let i = 0; i < 3; i++) addBotPlayer();
+      showView('game');
+      startNewRound();
+      return;
+    }
+
+    showView('lobby');
+    $('lobbyNetBadge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Connecting link...</span>`;
+    $('connStatusHome').textContent = '';
+    renderLobby();
+
+    if (typeof Peer === 'undefined') {
+      $('lobbyNetBadge').innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400"></span><span>Offline Mode</span>`;
+      $('lobbyWarn').textContent = 'PeerJS failed to load — you can still play right now with Bots!';
+      return;
+    }
+
+    try {
+      peer = new Peer(ROOM_PREFIX + roomCode, { debug: 0, config: PEER_ICE_CONFIG });
+      peer.on('open', () => {
+        $('lobbyNetBadge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>Live Online Room</span>`;
+        SFX.play('join');
+        addSystemChat(`Room ${roomCode} is ready! Share the link to chat & play.`);
+      });
+      peer.on('call', handleIncomingVoiceCall);
+      peer.on('connection', conn => {
+        guestConns[conn.peer] = conn;
+        conn.on('data', data => onHostReceive(conn, data));
+        conn.on('close', () => {
+          const pid = peerToPlayer[conn.peer];
+          const leaving = game.players.find(p => p.id === pid);
+          delete guestConns[conn.peer];
+          delete peerToPlayer[conn.peer];
+          if (voicePeerIds[conn.peer]) {
+            delete voicePeerIds[conn.peer];
+            closeRemoteVoice(conn.peer, pid);
+            broadcastVoicePeers();
+          }
+          if (leaving) addSystemChat(`${leaving.name} left the room.`, true);
+          if (pid && game.phase === 'lobby') {
+            game.players = game.players.filter(p => p.id !== pid);
+            broadcastState();
+          }
+        });
+      });
+      peer.on('error', err => {
+        $('lobbyNetBadge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Local / Bot Ready</span>`;
+        $('lobbyWarn').textContent = 'Online relay unavailable here — host this HTML file to share live links, or add Bots to play now!';
+      });
+    } catch (e) {
+      $('lobbyWarn').textContent = 'Could not open online room here — add Bots to play now!';
+    }
+  }
+
+  function guestJoinRoom(code) {
+    const cleanCode = code.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (cleanCode.length < 4) {
+      $('connStatusHome').textContent = 'Please enter a valid 6-letter room code.';
+      return;
+    }
+    const cleanName = ($('playerNameInput').value.trim() || 'Guest').slice(0, 16);
+    myName = cleanName;
+    saveProfile();
+    destroyPeer();
+
+    roomCode = cleanCode;
+    role = 'guest';
+    $('connStatusHome').textContent = `Connecting to room ${roomCode}...`;
+
+    if (typeof Peer === 'undefined') {
+      $('connStatusHome').textContent = 'PeerJS library unavailable. Check your internet connection.';
+      return;
+    }
+
+    try {
+      peer = new Peer({ debug: 0, config: PEER_ICE_CONFIG });
+      peer.on('open', () => {
+        peer.on('call', handleIncomingVoiceCall);
+        hostConn = peer.connect(ROOM_PREFIX + roomCode, { reliable: true });
+        hostConn.on('open', () => {
+          hostConn.send({ type: 'join', playerId: myId, name: myName, avatar: myAvatar });
+          $('connStatusHome').textContent = '';
+          SFX.play('join');
+          showView('lobby');
+          $('lobbyNetBadge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>Connected</span>`;
+        });
+        hostConn.on('data', data => onGuestReceive(data));
+        hostConn.on('close', () => {
+          showToast('Disconnected from host.', 'red');
+          role = null;
+          showView('home');
+        });
+        hostConn.on('error', () => {
+          $('connStatusHome').textContent = 'Could not connect to that room code.';
+        });
+      });
+      peer.on('error', () => {
+        $('connStatusHome').textContent = 'Room not found or host is offline. Double-check the link!';
+      });
+    } catch (e) {
+      $('connStatusHome').textContent = 'Connection error. Please try again.';
+    }
+  }
+
+  function onHostReceive(conn, data) {
+    if (!data || !data.type) return;
+    if (data.type === 'join') {
+      if (game.phase !== 'lobby') {
+        conn.send({ type: 'error', message: 'Game already in progress.' });
+        return;
+      }
+      if (game.players.length >= 18) {
+        conn.send({ type: 'error', message: 'Room is full (18 max).' });
+        return;
+      }
+      peerToPlayer[conn.peer] = data.playerId;
+      if (!game.players.some(p => p.id === data.playerId)) {
+        game.players.push(makePlayer(data.playerId, String(data.name || 'Player').slice(0, 16), data.avatar || '🎲', false, false));
+      }
+      game.lastEvent = `${data.name} joined the lobby!`;
+      SFX.play('join');
+      showToast(`${data.name} joined!`, 'emerald');
+      addSystemChat(`${data.name} joined the room!`, true);
+      try {
+        conn.send({ type: 'chat_history', messages: chatMessages.slice(-40) });
+        conn.send({ type: 'voice_peers', peers: voicePeerIds });
+      } catch (e) {}
+      broadcastState();
+    } else if (data.type === 'action') {
+      const pid = peerToPlayer[conn.peer];
+      if (!pid) return;
+      if (data.action === 'hit') handleHit(pid);
+      else if (data.action === 'stay') handleStay(pid);
+      else if (data.action === 'target') handleSelectTarget(pid, data.targetId);
+    } else if (data.type === 'reaction') {
+      const name = String(data.name || '').slice(0, 16);
+      SFX.play('react');
+      spawnFloatingEmoji(data.emoji, name);
+      Object.entries(guestConns).forEach(([k, c]) => {
+        if (k !== conn.peer && c && c.open) {
+          try { c.send({ type: 'reaction', emoji: data.emoji, name }); } catch (e) {}
+        }
+      });
+    } else if (data.type === 'chat') {
+      const msg = {
+        id: uid(),
+        senderId: data.senderId || '',
+        name: String(data.name || 'Player').slice(0, 16),
+        avatar: data.avatar || '🎲',
+        text: String(data.text || '').trim().slice(0, 200),
+        system: false,
+        ts: Date.now()
+      };
+      if (!msg.text) return;
+      appendChatMessage(msg);
+      broadcastChat(msg, conn.peer);
+    } else if (data.type === 'voice_join') {
+      voicePeerIds[conn.peer] = {
+        playerId: data.playerId,
+        name: String(data.name || 'Player').slice(0, 16),
+        avatar: data.avatar || '🎲'
+      };
+      addSystemChat(`🎙️ ${data.name} joined voice chat`, true);
+      broadcastVoicePeers();
+      if (inVoice && localStream && peer) {
+        initiateVoiceCall(conn.peer);
+      }
+    } else if (data.type === 'voice_leave') {
+      const info = voicePeerIds[conn.peer];
+      delete voicePeerIds[conn.peer];
+      closeRemoteVoice(conn.peer, info ? info.playerId : null);
+      if (info) addSystemChat(`${info.name} left voice chat`, true);
+      broadcastVoicePeers();
+    }
+  }
+
+  function onGuestReceive(data) {
+    if (!data || !data.type) return;
+    if (data.type === 'error') {
+      showToast(data.message, 'red');
+      role = null;
+      showView('home');
+      return;
+    }
+    if (data.type === 'reaction') {
+      SFX.play('react');
+      spawnFloatingEmoji(data.emoji, data.name);
+      return;
+    }
+    if (data.type === 'chat_history' && Array.isArray(data.messages)) {
+      chatMessages = data.messages;
+      renderChat();
+      return;
+    }
+    if (data.type === 'chat' && data.message) {
+      appendChatMessage(data.message);
+      return;
+    }
+    if (data.type === 'voice_peers' && data.peers) {
+      voicePeerIds = data.peers;
+      // Clean up any removed peers
+      Object.keys(voiceCalls).forEach(pid => {
+        if (!voicePeerIds[pid]) closeRemoteVoice(pid);
+      });
+      // If we are in voice, connect to any newly joined peers (tie-break by peer.id)
+      if (inVoice && localStream && peer) {
+        Object.keys(voicePeerIds).forEach(remotePeerId => {
+          if (remotePeerId !== peer.id && !voiceCalls[remotePeerId]) {
+            if (peer.id < remotePeerId) initiateVoiceCall(remotePeerId);
+          }
+        });
+      }
+      renderVoiceUI();
+      return;
+    }
+    if (data.type === 'state') {
+      const s = data.state;
+      const prevPhase = game.phase;
+      game = {
+        ...game,
+        ...s,
+        deck: reconstructDummyDeck(s.deckNumberCounts, s.deckCount),
+        discard: new Array(s.discardCount || 0)
+      };
+      if (s.phase === 'lobby') showView('lobby');
+      else if (prevPhase === 'lobby' && s.phase !== 'lobby') showView('game');
+      if (s.fxEvent) handleFxEvent(s.fxEvent);
+      render();
+    }
+  }
+
+  function reconstructDummyDeck(counts, total) {
+    const arr = [];
+    if (counts) {
+      for (const [val, cnt] of Object.entries(counts)) {
+        for (let i = 0; i < cnt; i++) arr.push({ kind: 'number', value: Number(val) });
+      }
+    }
+    while (arr.length < (total || 0)) arr.push({ kind: 'other' });
+    return arr;
+  }
+
+  // ==================== CORE FLIP 7 GAME ENGINE (Host / Solo) ====================
+  function addBotPlayer() {
+    if (game.players.length >= 18) return;
+    const used = new Set(game.players.map(p => p.name));
+    const name = BOT_NAMES.find(n => !used.has(n)) || `Bot ${game.players.length + 1}`;
+    const avatar = AVATARS[(game.players.length + 3) % AVATARS.length];
+    game.players.push(makePlayer(uid(), name, avatar, true, false));
+    game.lastEvent = `${name} (Bot) joined!`;
+    if (game.phase === 'lobby') {
+      SFX.play('join');
+      broadcastState();
+    }
+  }
+
+  function removePlayer(pid) {
+    if (game.phase !== 'lobby') return;
+    game.players = game.players.filter(p => p.id !== pid || p.isHost);
+    broadcastState();
+  }
+
+  function drawOneCard() {
+    if (game.deck.length === 0) {
+      if (game.discard.length > 0) {
+        game.deck = shuffleArray(game.discard);
+        game.discard = [];
+        showToast('Reshuffled discard pile into deck!', 'amber');
+      } else {
+        // Fallback safety deck
+        game.deck = buildDeck(game.players.length > 18 ? 2 : 1);
+      }
+    }
+    return game.deck.pop();
+  }
+
+  function getActivePlayers() {
+    return game.players.filter(p => p.status === 'active');
+  }
+
+  function startNewRound() {
+    if (role === 'guest') return;
+    if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+
+    // Ensure enough cards in deck
+    const neededDecks = game.players.length > 18 ? 2 : 1;
+    if (game.round === 1 && game.deck.length === 0 && game.discard.length === 0) {
+      game.deck = buildDeck(neededDecks);
+    }
+
+    // Reset player round states
+    game.players.forEach(p => {
+      p.numbers = [];
+      p.modifiers = [];
+      p.hasSecondChance = false;
+      p.status = 'active';
+      p.isFlip7 = false;
+      p.lastRoundScore = 0;
+    });
+
+    game.pendingAction = null;
+    game.actionQueue = [];
+    game.flipThreeRemaining = 0;
+    game.flipThreeTargetId = null;
+    game.roundWinnerReason = '';
+    game.phase = 'playing';
+    showView('game');
+
+    // Deal 1 card face up to each player starting left of dealer
+    const n = game.players.length;
+    game.activeIndex = (game.dealerIndex + 1) % n;
+    game.lastEvent = `Round ${game.round} started! Dealing opening cards...`;
+    broadcastState({ type: 'deal', count: 0 });
+
+    // Staggered opening deal (synchronous for crisp P2P sync, animated by CSS)
+    for (let i = 0; i < n; i++) {
+      const pIdx = (game.dealerIndex + 1 + i) % n;
+      const p = game.players[pIdx];
+      if (p.status !== 'active') continue;
+      const card = drawOneCard();
+      if (card.kind === 'number') {
+        p.numbers.push(card);
+        p.numbers.sort((a, b) => a.value - b.value);
+      } else if (card.kind === 'modifier') {
+        p.modifiers.push(card);
+      } else if (card.kind === 'action') {
+        // Give Second Chance immediately during opening deal; queue Freeze/Flip3 briefly so everyone gets a card
+        if (card.action === 'second_chance' && !p.hasSecondChance) {
+          p.hasSecondChance = true;
+        } else {
+          game.actionQueue.push({ type: card.action, actorId: p.id });
+        }
+      }
+    }
+
+    if (game.actionQueue.length > 0) {
+      processNextQueuedAction();
+    } else {
+      game.lastEvent = `${game.players[game.activeIndex].name}'s turn! Hit or Stay?`;
+      broadcastState({ type: 'deal', count: 2 });
+      scheduleBotIfNeeded();
+    }
+  }
+
+  function applyCardToPlayer(player, card, fromFlipThree = false) {
+    if (card.kind === 'number') {
+      const dup = player.numbers.some(c => c.value === card.value);
+      if (dup) {
+        if (player.hasSecondChance) {
+          player.hasSecondChance = false;
+          game.discard.push({ kind: 'action', action: 'second_chance' });
+          game.discard.push(card);
+          game.lastEvent = `💚 ${player.name} used SECOND CHANCE to dodge a duplicate ${card.value}!`;
+          broadcastState({ type: 'saved', text: `🛡️ ${player.name} SAVED from duplicate ${card.value}!` });
+          return 'saved';
+        } else {
+          player.numbers.push(card);
+          player.status = 'busted';
+          player.lastRoundScore = 0;
+          game.lastEvent = `💥 ${player.name} drew duplicate ${card.value} and BUSTED!`;
+          broadcastState({ type: 'bust', text: `💥 BUST! ${player.name} hit duplicate ${card.value}!` });
+          return 'busted';
+        }
+      }
+      player.numbers.push(card);
+      player.numbers.sort((a, b) => a.value - b.value);
+      if (player.numbers.length >= 7) {
+        player.isFlip7 = true;
+        game.lastEvent = `🎉 ${player.name} hit FLIP 7!! (+15 bonus!)`;
+        broadcastState({ type: 'flip7', text: `🎉 FLIP 7!! ${player.name} wins the round (+15)!` });
+        return 'flip7';
+      }
+      game.lastEvent = `${player.name} flipped a ${card.value}! (${player.numbers.length}/7 unique)`;
+      broadcastState({ type: 'number', count: player.numbers.length });
+      return 'ok';
+    }
+
+    if (card.kind === 'modifier') {
+      player.modifiers.push(card);
+      const lbl = card.mod === 'x2' ? '×2' : `+${card.value}`;
+      game.lastEvent = `✨ ${player.name} scored modifier ${lbl}!`;
+      broadcastState({ type: 'modifier', text: `✨ ${player.name} got ${lbl}!` });
+      return 'ok';
+    }
+
+    if (card.kind === 'action') {
+      if (card.action === 'second_chance') {
+        if (!player.hasSecondChance) {
+          player.hasSecondChance = true;
+          game.lastEvent = `💚 ${player.name} picked up SECOND CHANCE!`;
+          broadcastState({ type: 'second_chance', text: `💚 ${player.name} got Second Chance!` });
+          return 'ok';
+        } else {
+          const eligible = getActivePlayers().filter(p => p.id !== player.id && !p.hasSecondChance);
+          if (eligible.length === 0) {
+            game.discard.push(card);
+            game.lastEvent = `${player.name} drew an extra Second Chance (discarded).`;
+            broadcastState({ type: 'deal', count: 1 });
+            return 'ok';
+          }
+          if (fromFlipThree) {
+            game.actionQueue.push({ type: 'second_chance', actorId: player.id });
+            return 'ok';
+          }
+          game.pendingAction = { type: 'second_chance', actorId: player.id };
+          game.lastEvent = `${player.name} must gift an extra Second Chance!`;
+          broadcastState({ type: 'second_chance', text: `${player.name} must gift Second Chance!` });
+          scheduleBotIfNeeded();
+          return 'pending';
+        }
+      }
+
+      if (fromFlipThree) {
+        game.actionQueue.push({ type: card.action, actorId: player.id });
+        const label = card.action === 'freeze' ? 'Freeze' : 'Flip Three';
+        game.lastEvent = `${player.name} revealed ${label} (resolves after Flip 3)!`;
+        broadcastState({ type: 'deal', count: 1 });
+        return 'ok';
+      }
+
+      // Pause turn for target selection
+      game.pendingAction = { type: card.action, actorId: player.id };
+      const label = card.action === 'freeze' ? 'FREEZE ❄️' : 'FLIP THREE 🔥';
+      game.lastEvent = `${player.name} drew ${label}! Pick a target...`;
+      broadcastState({ type: card.action, text: `${player.name} drew ${label}!` });
+      scheduleBotIfNeeded();
+      return 'pending';
+    }
+    return 'ok';
+  }
+
+  function handleHit(playerId) {
+    if (role === 'guest') { sendToHost({ type: 'action', action: 'hit' }); return; }
+    if (game.phase !== 'playing' || game.pendingAction || game.flipThreeRemaining > 0) return;
+    const p = game.players[game.activeIndex];
+    if (!p || p.id !== playerId || p.status !== 'active') return;
+
+    const card = drawOneCard();
+    const res = applyCardToPlayer(p, card, false);
+
+    if (res === 'flip7') {
+      endRound(`${p.name} achieved FLIP 7! (+15 bonus)`);
+      return;
+    }
+    if (res === 'pending') return; // Wait for target selection
+    advanceTurn();
+  }
+
+  function handleStay(playerId) {
+    if (role === 'guest') { sendToHost({ type: 'action', action: 'stay' }); return; }
+    if (game.phase !== 'playing' || game.pendingAction || game.flipThreeRemaining > 0) return;
+    const p = game.players[game.activeIndex];
+    if (!p || p.id !== playerId || p.status !== 'active') return;
+    if (p.numbers.length === 0 && p.modifiers.length === 0) return;
+
+    p.status = 'stayed';
+    p.lastRoundScore = calcScore(p);
+    game.lastEvent = `🛡️ ${p.name} STAYED and banked ${p.lastRoundScore} pts!`;
+    broadcastState({ type: 'stay', text: `🛡️ ${p.name} banked ${p.lastRoundScore} pts!` });
+    advanceTurn();
+  }
+
+  function handleSelectTarget(actorId, targetId) {
+    if (role === 'guest') { sendToHost({ type: 'action', action: 'target', targetId }); return; }
+    if (!game.pendingAction || game.pendingAction.actorId !== actorId) return;
+
+    const act = game.pendingAction;
+    const actor = game.players.find(p => p.id === actorId);
+    const target = game.players.find(p => p.id === targetId && p.status === 'active');
+    if (!target) return;
+
+    game.pendingAction = null;
+
+    if (act.type === 'freeze') {
+      target.status = 'frozen';
+      target.lastRoundScore = calcScore(target);
+      game.lastEvent = `❄️ ${actor.name} FROZE ${target.name} (${target.lastRoundScore} pts banked)!`;
+      broadcastState({ type: 'freeze', text: `❄️ ${target.name} is FROZEN!` });
+      if (!processNextQueuedAction()) advanceTurn();
+    } else if (act.type === 'second_chance') {
+      if (!target.hasSecondChance) {
+        target.hasSecondChance = true;
+        game.lastEvent = `💚 ${actor.name} gifted Second Chance to ${target.name}!`;
+        broadcastState({ type: 'second_chance', text: `💚 ${target.name} received Second Chance!` });
+      }
+      if (!processNextQueuedAction()) advanceTurn();
+    } else if (act.type === 'flip3') {
+      game.flipThreeRemaining = 3;
+      game.flipThreeTargetId = target.id;
+      game.lastEvent = `🔥 ${actor.name} forced ${target.name} to FLIP THREE!`;
+      broadcastState({ type: 'flip3', text: `🔥 ${target.name} must FLIP THREE!` });
+      stepFlipThree();
+    }
+  }
+
+  function stepFlipThree() {
+    if (game.flipThreeRemaining <= 0 || game.phase !== 'playing') return;
+    const target = game.players.find(p => p.id === game.flipThreeTargetId);
+    if (!target || target.status !== 'active') {
+      game.flipThreeRemaining = 0;
+      game.flipThreeTargetId = null;
+      if (!processNextQueuedAction()) advanceTurn();
+      return;
+    }
+
+    if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+    botTimer = setTimeout(() => {
+      if (game.phase !== 'playing' || !game.flipThreeTargetId) return;
+      const card = drawOneCard();
+      game.flipThreeRemaining--;
+      const res = applyCardToPlayer(target, card, true);
+
+      if (res === 'flip7') {
+        game.flipThreeRemaining = 0;
+        game.flipThreeTargetId = null;
+        game.actionQueue = [];
+        endRound(`${target.name} achieved FLIP 7 during Flip Three! (+15 bonus)`);
+        return;
+      }
+
+      if (res === 'busted' || target.status !== 'active' || game.flipThreeRemaining <= 0) {
+        game.flipThreeRemaining = 0;
+        game.flipThreeTargetId = null;
+        if (!processNextQueuedAction()) advanceTurn();
+        return;
+      }
+
+      stepFlipThree();
+    }, 820);
+  }
+
+  function processNextQueuedAction() {
+    while (game.actionQueue.length > 0) {
+      const next = game.actionQueue.shift();
+      const actives = getActivePlayers();
+      if (actives.length === 0) {
+        game.actionQueue = [];
+        return false;
+      }
+      if (next.type === 'second_chance') {
+        const eligible = actives.filter(p => p.id !== next.actorId && !p.hasSecondChance);
+        if (eligible.length === 0) continue;
+      }
+      game.pendingAction = next;
+      const actor = game.players.find(p => p.id === next.actorId);
+      const lbl = next.type === 'freeze' ? 'FREEZE ❄️' : next.type === 'flip3' ? 'FLIP THREE 🔥' : 'SECOND CHANCE 💚';
+      game.lastEvent = `${actor ? actor.name : 'Player'} must assign ${lbl}!`;
+      broadcastState();
+      scheduleBotIfNeeded();
+      return true;
+    }
+    return false;
+  }
+
+  function advanceTurn() {
+    if (game.phase !== 'playing') return;
+    const actives = getActivePlayers();
+    if (actives.length === 0) {
+      endRound('All players have stayed, frozen, or busted.');
+      return;
+    }
+
+    const n = game.players.length;
+    for (let step = 1; step <= n; step++) {
+      const nextIdx = (game.activeIndex + step) % n;
+      if (game.players[nextIdx].status === 'active') {
+        game.activeIndex = nextIdx;
+        break;
+      }
+    }
+
+    const cur = game.players[game.activeIndex];
+    game.lastEvent = `${cur.name}'s turn!`;
+    broadcastState();
+    scheduleBotIfNeeded();
+  }
+
+  function endRound(reason) {
+    if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+    game.roundWinnerReason = reason;
+
+    // Tally points and move table cards to discard
+    game.players.forEach(p => {
+      p.lastRoundScore = calcScore(p);
+      p.totalScore += p.lastRoundScore;
+      // Discard cards into discard pile for next round
+      p.numbers.forEach(c => game.discard.push(c));
+      p.modifiers.forEach(c => game.discard.push(c));
+      if (p.hasSecondChance) game.discard.push({ kind: 'action', action: 'second_chance' });
+    });
+
+    // Check game win condition (>= target, unique leader)
+    const leaders = game.players.filter(p => p.totalScore >= game.targetScore);
+    if (leaders.length > 0) {
+      const maxScore = Math.max(...leaders.map(p => p.totalScore));
+      const tied = leaders.filter(p => p.totalScore === maxScore);
+      if (tied.length === 1) {
+        game.phase = 'game_over';
+        game.lastEvent = `🏆 ${tied[0].name} wins the game with ${tied[0].totalScore} pts!`;
+        broadcastState({ type: 'win', text: `🏆 ${tied[0].name} WINS!` });
+        return;
+      } else {
+        game.roundWinnerReason = `Tie at ${maxScore} pts! Sudden-death extra round!`;
+      }
+    }
+
+    game.phase = 'round_end';
+    game.dealerIndex = (game.dealerIndex + 1) % game.players.length;
+    game.round++;
+    broadcastState();
+  }
+
+  function resetMatch() {
+    if (role === 'guest') return;
+    game.round = 1;
+    game.dealerIndex = 0;
+    game.deck = buildDeck(game.players.length > 18 ? 2 : 1);
+    game.discard = [];
+    game.players.forEach(p => { p.totalScore = 0; p.lastRoundScore = 0; });
+    startNewRound();
+  }
+
+  // ==================== SMART AI BOT LOGIC ====================
+  function scheduleBotIfNeeded() {
+    if (role === 'guest' || game.phase !== 'playing' || game.flipThreeRemaining > 0) return;
+    if (botTimer) { clearTimeout(botTimer); botTimer = null; }
+
+    if (game.pendingAction) {
+      const actor = game.players.find(p => p.id === game.pendingAction.actorId);
+      if (!actor || !actor.isBot) return;
+      botTimer = setTimeout(() => {
+        const actives = getActivePlayers();
+        if (actives.length === 0) return;
+        const others = actives.filter(p => p.id !== actor.id);
+        let choice;
+        if (game.pendingAction.type === 'second_chance') {
+          const elig = others.filter(p => !p.hasSecondChance);
+          choice = elig.length ? elig[0] : actives[0];
+        } else {
+          // Freeze or Flip Three: target the rival with highest live round score / most cards
+          const pool = others.length ? others : actives;
+          pool.sort((a, b) => (b.numbers.length * 10 + calcScore(b)) - (a.numbers.length * 10 + calcScore(a)));
+          choice = pool[0];
+        }
+        handleSelectTarget(actor.id, choice.id);
+      }, 900);
+      return;
+    }
+
+    const cur = game.players[game.activeIndex];
+    if (!cur || !cur.isBot || cur.status !== 'active') return;
+
+    botTimer = setTimeout(() => {
+      if (game.phase !== 'playing' || game.pendingAction) return;
+      const risk = calcBustRisk(cur, game.deck);
+      const pts = calcScore(cur);
+      const mustHit = cur.numbers.length === 0 && cur.modifiers.length === 0;
+      const stayThreshold = cur.hasSecondChance ? 999 : (cur.numbers.length >= 6 ? 38 : (pts >= 28 ? 22 : 34));
+      if (!mustHit && (risk >= stayThreshold || (cur.numbers.length >= 5 && risk >= 26 && secureRand() > 0.35))) {
+        handleStay(cur.id);
+      } else {
+        handleHit(cur.id);
+      }
+    }, 950);
+  }
+
+  // ==================== RENDERING ====================
+  // ==================== GROUP CHAT & WEBRTC VOICE ====================
+  function broadcastChat(msg, excludePeer = null) {
+    Object.entries(guestConns).forEach(([k, c]) => {
+      if (k !== excludePeer && c && c.open) {
+        try { c.send({ type: 'chat', message: msg }); } catch (e) {}
+      }
+    });
+  }
+
+  function addSystemChat(text, broadcast = false) {
+    const msg = { id: uid(), system: true, text, ts: Date.now() };
+    appendChatMessage(msg);
+    if (broadcast && role === 'host') broadcastChat(msg);
+  }
+
+  function appendChatMessage(msg) {
+    chatMessages.push(msg);
+    if (chatMessages.length > 80) chatMessages.shift();
+    const inLobby = $('viewLobby') && !$('viewLobby').classList.contains('hidden');
+    if (!msg.system && msg.senderId !== myId && !inLobby && !chatDrawerOpen) {
+      unreadChat++;
+      updateUnreadBadge();
+    }
+    if (!msg.system && msg.senderId !== myId) SFX.play('click');
+    renderChat();
+  }
+
+  function sendChatMessage(rawText) {
+    const text = String(rawText || '').trim().slice(0, 200);
+    if (!text) return;
+    const msg = {
+      id: uid(),
+      senderId: myId,
+      name: myName || 'Player',
+      avatar: myAvatar,
+      text,
+      system: false,
+      ts: Date.now()
+    };
+    if (role === 'host') {
+      appendChatMessage(msg);
+      broadcastChat(msg);
+    } else if (role === 'guest') {
+      appendChatMessage(msg);
+      sendToHost({ type: 'chat', senderId: myId, name: myName || 'Player', avatar: myAvatar, text });
+    } else {
+      appendChatMessage(msg);
+    }
+  }
+
+  function updateUnreadBadge() {
+    const b = $('chatUnreadBadge');
+    if (!b) return;
+    b.textContent = unreadChat > 9 ? '9+' : String(unreadChat);
+    b.classList.toggle('hidden', unreadChat === 0);
+  }
+
+  function renderChat() {
+    const html = chatMessages.length
+      ? chatMessages.map(m => {
+          if (m.system) {
+            return `<div class="chat-msg text-center text-[11px] text-slate-400 italic py-0.5">${escapeHtml(m.text)}</div>`;
+          }
+          const mine = m.senderId === myId;
+          const timeStr = new Date(m.ts || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          return `
+            <div class="chat-msg flex flex-col ${mine ? 'items-end' : 'items-start'}">
+              <div class="flex items-center gap-1 text-[10px] text-slate-400 mb-0.5 px-1">
+                <span>${mine ? 'You' : escapeHtml(m.name)}</span>
+                <span>• ${timeStr}</span>
+              </div>
+              <div class="max-w-[88%] px-3 py-1.5 rounded-2xl text-xs sm:text-sm leading-snug break-words ${
+                mine
+                  ? 'bg-sky-500 text-slate-950 font-semibold rounded-tr-sm'
+                  : 'bg-white/10 text-white border border-white/10 rounded-tl-sm'
+              }">
+                ${!mine ? `<span class="mr-1">${m.avatar || '🎲'}</span>` : ''}${escapeHtml(m.text)}
+              </div>
+            </div>`;
+        }).join('')
+      : `<div class="text-center text-xs text-slate-500 italic my-auto py-4">Say hello to everyone in the room! 👋</div>`;
+
+    ['lobbyChatMessages', 'drawerChatMessages'].forEach(id => {
+      const el = $(id);
+      if (el) {
+        el.innerHTML = html;
+        el.scrollTop = el.scrollHeight;
+      }
+    });
+  }
+
+  function broadcastVoicePeers() {
+    renderVoiceUI();
+    if (role === 'host') {
+      Object.values(guestConns).forEach(c => {
+        if (c && c.open) {
+          try { c.send({ type: 'voice_peers', peers: voicePeerIds }); } catch (e) {}
+        }
+      });
+    }
+  }
+
+  async function joinVoiceChat() {
+    if (inVoice) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast('Microphone not available on this device/browser.', 'red');
+      return;
+    }
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      inVoice = true;
+      isMuted = false;
+      startSpeakingAnalyser(myId, localStream);
+      startVoiceMonitor();
+
+      if (peer && peer.id) {
+        if (role === 'host') {
+          voicePeerIds[peer.id] = { playerId: myId, name: myName || 'Host', avatar: myAvatar };
+          addSystemChat(`🎙️ ${myName || 'Host'} joined voice chat`, true);
+          broadcastVoicePeers();
+          Object.keys(voicePeerIds).forEach(remotePeerId => {
+            if (remotePeerId !== peer.id && !voiceCalls[remotePeerId]) initiateVoiceCall(remotePeerId);
+          });
+        } else if (role === 'guest') {
+          sendToHost({ type: 'voice_join', playerId: myId, name: myName || 'Guest', avatar: myAvatar });
+        }
+      }
+      SFX.play('join');
+      showToast('Voice chat connected! 🎙️', 'emerald');
+      renderVoiceUI();
+    } catch (err) {
+      showToast('Mic permission denied — you can still use text chat!', 'amber');
+    }
+  }
+
+  function toggleMuteVoice() {
+    if (!inVoice || !localStream) return;
+    isMuted = !isMuted;
+    localStream.getAudioTracks().forEach(t => { t.enabled = !isMuted; });
+    SFX.play('click');
+    renderVoiceUI();
+  }
+
+  function leaveVoiceChat(silent = false) {
+    if (!inVoice && !localStream) return;
+    inVoice = false;
+    isMuted = false;
+    if (localStream) {
+      localStream.getTracks().forEach(t => t.stop());
+      localStream = null;
+    }
+    Object.keys(voiceCalls).forEach(pid => closeRemoteVoice(pid));
+    delete peerAnalysers[myId];
+    speakingSet.delete(myId);
+    if (voiceMonitorTimer) { clearInterval(voiceMonitorTimer); voiceMonitorTimer = null; }
+
+    if (peer && peer.id && !silent) {
+      if (role === 'host') {
+        delete voicePeerIds[peer.id];
+        addSystemChat(`${myName || 'Host'} left voice chat`, true);
+        broadcastVoicePeers();
+      } else if (role === 'guest') {
+        sendToHost({ type: 'voice_leave', playerId: myId });
+      }
+    }
+    renderVoiceUI();
+  }
+
+  function initiateVoiceCall(remotePeerId) {
+    if (!peer || !localStream || voiceCalls[remotePeerId]) return;
+    try {
+      const call = peer.call(remotePeerId, localStream);
+      if (!call) return;
+      attachVoiceCall(remotePeerId, call);
+    } catch (e) {}
+  }
+
+  function handleIncomingVoiceCall(call) {
+    if (!call) return;
+    const remotePeerId = call.peer;
+    if (inVoice && localStream) {
+      try { call.answer(localStream); } catch (e) {}
+    } else {
+      // Answer silently so listen-only works if user joins later
+      try { call.answer(); } catch (e) {}
+    }
+    attachVoiceCall(remotePeerId, call);
+  }
+
+  function attachVoiceCall(remotePeerId, call) {
+    voiceCalls[remotePeerId] = call;
+    call.on('stream', remoteStream => {
+      let audioEl = voiceAudios[remotePeerId];
+      if (!audioEl) {
+        audioEl = document.createElement('audio');
+        audioEl.autoplay = true;
+        audioEl.playsInline = true;
+        $('remoteAudioContainer').appendChild(audioEl);
+        voiceAudios[remotePeerId] = audioEl;
+      }
+      audioEl.srcObject = remoteStream;
+      audioEl.play().catch(() => {});
+      const info = voicePeerIds[remotePeerId];
+      if (info && info.playerId) startSpeakingAnalyser(info.playerId, remoteStream);
+      startVoiceMonitor();
+    });
+    call.on('close', () => closeRemoteVoice(remotePeerId));
+    call.on('error', () => closeRemoteVoice(remotePeerId));
+  }
+
+  function closeRemoteVoice(remotePeerId, playerId = null) {
+    if (voiceCalls[remotePeerId]) {
+      try { voiceCalls[remotePeerId].close(); } catch (e) {}
+      delete voiceCalls[remotePeerId];
+    }
+    if (voiceAudios[remotePeerId]) {
+      try { voiceAudios[remotePeerId].srcObject = null; voiceAudios[remotePeerId].remove(); } catch (e) {}
+      delete voiceAudios[remotePeerId];
+    }
+    const info = voicePeerIds[remotePeerId];
+    const pid = playerId || (info ? info.playerId : null);
+    if (pid) {
+      delete peerAnalysers[pid];
+      speakingSet.delete(pid);
+    }
+  }
+
+  function startSpeakingAnalyser(playerId, stream) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!voiceAnalyserCtx) voiceAnalyserCtx = new AC();
+      if (voiceAnalyserCtx.state === 'suspended') voiceAnalyserCtx.resume().catch(() => {});
+      const src = voiceAnalyserCtx.createMediaStreamSource(stream);
+      const analyser = voiceAnalyserCtx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      peerAnalysers[playerId] = analyser;
+    } catch (e) {}
+  }
+
+  function startVoiceMonitor() {
+    if (voiceMonitorTimer) return;
+    const data = new Uint8Array(128);
+    voiceMonitorTimer = setInterval(() => {
+      let changed = false;
+      Object.entries(peerAnalysers).forEach(([pid, analyser]) => {
+        analyser.getByteFrequencyData(data);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) sum += data[i];
+        const avg = sum / data.length;
+        const active = avg > 18 && !(pid === myId && isMuted);
+        if (active && !speakingSet.has(pid)) { speakingSet.add(pid); changed = true; }
+        else if (!active && speakingSet.has(pid)) { speakingSet.delete(pid); changed = true; }
+      });
+      if (changed) renderVoiceUI();
+    }, 180);
+  }
+
+  function renderVoiceUI() {
+    const entries = Object.values(voicePeerIds);
+    const count = entries.length;
+    if ($('voiceCountPill')) {
+      $('voiceCountPill').textContent = count > 0 ? `🟢 ${count} in voice` : '🔇 0 in voice';
+    }
+    if ($('drawerVoiceStatus')) {
+      $('drawerVoiceStatus').textContent = count > 0 ? `• 🎙️ ${count}` : '';
+    }
+    if ($('voiceJoinBtn')) $('voiceJoinBtn').classList.toggle('hidden', inVoice);
+    if ($('voiceMuteBtn')) {
+      $('voiceMuteBtn').classList.toggle('hidden', !inVoice);
+      $('voiceMuteBtn').innerHTML = isMuted ? '<span>🔇</span> Unmute' : '<span>🎤</span> Mute Mic';
+      $('voiceMuteBtn').className = `flex-1 py-2 px-3 rounded-xl border font-bold text-xs flex items-center justify-center gap-1.5 transition ${
+        isMuted ? 'bg-rose-500/25 border-rose-400/50 text-rose-200' : 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
+      }`;
+    }
+    if ($('voiceLeaveBtn')) $('voiceLeaveBtn').classList.toggle('hidden', !inVoice);
+
+    // Top bar voice indicator
+    if ($('voiceTopIcon')) $('voiceTopIcon').textContent = inVoice ? (isMuted ? '🔇' : '🎙️') : '🎧';
+    if ($('voiceTopLabel')) $('voiceTopLabel').textContent = inVoice ? (isMuted ? 'Muted' : 'Live') : 'Voice';
+    if ($('voiceTopBtn')) {
+      $('voiceTopBtn').className = `px-2.5 h-8 rounded-lg border text-xs font-bold flex items-center gap-1 transition ${
+        inVoice
+          ? (isMuted ? 'bg-rose-500/20 border-rose-400/40 text-rose-200' : 'bg-emerald-500/25 border-emerald-400/60 text-emerald-200')
+          : 'bg-white/10 hover:bg-white/20 border-white/15 text-slate-200'
+      } ${(role === 'host' || role === 'guest') ? '' : 'hidden'}`;
+    }
+
+    const row = $('voiceMembersRow');
+    if (row) {
+      row.innerHTML = entries.length
+        ? entries.map(e => `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-white/5 border-white/15 text-white transition ${speakingSet.has(e.playerId) ? 'speaking-ring' : ''}">
+              <span>${e.avatar || '🎲'}</span>
+              <span>${escapeHtml(e.name)}</span>
+              <span class="text-[10px]">${speakingSet.has(e.playerId) ? '🔊' : '•'}</span>
+            </span>`).join('')
+        : `<span class="text-[11px] text-slate-500 italic">Tap Join Voice to talk with friends in this room.</span>`;
+    }
+  }
+
+  function showView(name) {
+    ['viewHome', 'viewLobby', 'viewGame'].forEach(id => $(id).classList.add('hidden'));
+    if (name === 'home') $('viewHome').classList.remove('hidden');
+    else if (name === 'lobby') $('viewLobby').classList.remove('hidden');
+    else if (name === 'game') $('viewGame').classList.remove('hidden');
+
+    const inRoom = name !== 'home';
+    $('roomPill').classList.toggle('hidden', !inRoom || role === 'solo');
+    $('roomPill').textContent = roomCode || '';
+    $('inviteTopBtn').classList.toggle('hidden', !inRoom || role === 'solo');
+    $('voiceTopBtn').classList.toggle('hidden', !inRoom || role === 'solo');
+    $('chatTopBtn').classList.toggle('hidden', !inRoom || role === 'solo');
+    if (name === 'lobby') { unreadChat = 0; updateUnreadBadge(); $('chatDrawer').classList.add('hidden'); chatDrawerOpen = false; }
+    $('leaveBtn').classList.toggle('hidden', !inRoom);
+    if (name === 'home' || name === 'lobby') {
+      ['winnerModal', 'roundModal', 'targetModal'].forEach(id => $(id).classList.add('hidden'));
+    }
+  }
+
+  function render() {
+    if (game.phase === 'lobby' && role !== null) renderLobby();
+    else if (game.phase !== 'lobby' && role !== null) renderGame();
+  }
+
+  function renderLobby() {
+    $('lobbyRoomCode').textContent = roomCode;
+    $('lobbyTarget').textContent = game.targetScore;
+    $('lobbyPlayerCount').textContent = game.players.length;
+    $('inviteLinkInput').value = getInviteUrl(roomCode);
+
+    const grid = $('lobbyPlayersGrid');
+    grid.innerHTML = game.players.map((p, idx) => `
+      <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-full bg-slate-800 border border-white/15 flex items-center justify-center text-lg shrink-0">${p.avatar}</div>
+          <div class="min-w-0">
+            <div class="font-bold text-sm text-white truncate flex items-center gap-1.5">
+              <span>${escapeHtml(p.name)}</span>
+              ${p.id === myId ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300">YOU</span>' : ''}
+              ${p.isHost ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-400/20 text-sky-300">HOST</span>' : ''}
+              ${p.isBot ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-violet-400/20 text-violet-300">BOT</span>' : ''}
+            </div>
+            <div class="text-[11px] text-slate-400">Seat ${idx + 1}</div>
+          </div>
+        </div>
+        ${role === 'host' && !p.isHost ? `<button data-remove="${p.id}" class="rm-player-btn text-xs text-slate-400 hover:text-rose-400 font-bold px-2 py-1">✕</button>` : ''}
+      </div>
+    `).join('');
+
+    grid.querySelectorAll('.rm-player-btn').forEach(btn => {
+      btn.addEventListener('click', () => removePlayer(btn.dataset.remove));
+    });
+
+    const isHost = role === 'host' || role === 'solo';
+    $('hostLobbyControls').classList.toggle('hidden', !isHost);
+    $('guestLobbyNote').classList.toggle('hidden', isHost);
+
+    const enough = game.players.length >= 3;
+    $('startGameBtn').disabled = !enough;
+    $('lobbyWarn').textContent = enough ? '' : `Need at least ${3 - game.players.length} more player(s) to start (invite friends or add Bots!).`;
+    renderChat();
+    renderVoiceUI();
+  }
+
+  function renderCardHTML(card, size = '') {
+    const key = card.id || '';
+    const isNew = key && !lastAnimatedIds.has(key);
+    if (key) lastAnimatedIds.add(key);
+    const animStyle = isNew ? '' : 'animation:none;';
+
+    if (card.kind === 'number') {
+      return `
+        <div class="playing-card nc-${card.value} ${size}" style="${animStyle}">
+          <div class="card-inner-frame"></div>
+          <span class="card-corner-tl">${card.value}</span>
+          <span class="${size === 'sm' ? 'text-xl' : 'text-2xl'} font-black">${card.value}</span>
+          <span class="card-corner-br">${card.value}</span>
+        </div>`;
+    }
+    if (card.kind === 'modifier') {
+      const cls = card.mod === 'x2' ? 'mc-x2' : 'mc-plus';
+      const txt = card.mod === 'x2' ? '×2' : `+${card.value}`;
+      return `<div class="playing-card mod-card ${cls}" style="${animStyle}">${txt}</div>`;
+    }
+    return '';
+  }
+
+  function renderGame() {
+    $('roundNumDisplay').textContent = game.round;
+    $('deckCountDisplay').textContent = game.deck.length;
+    $('discardCountDisplay').textContent = game.discard.length;
+    $('lastEventChip').textContent = game.lastEvent || '';
+
+    const activePlayer = game.players[game.activeIndex];
+    const isMyTurn = game.phase === 'playing' && !game.pendingAction && game.flipThreeRemaining === 0 && activePlayer && activePlayer.id === myId && activePlayer.status === 'active';
+    const me = game.players.find(p => p.id === myId);
+
+    if (game.pendingAction) {
+      const actor = game.players.find(p => p.id === game.pendingAction.actorId);
+      const actLabel = game.pendingAction.type === 'freeze' ? 'FREEZE' : game.pendingAction.type === 'flip3' ? 'FLIP THREE' : 'SECOND CHANCE';
+      $('turnBannerText').textContent = `${actor ? actor.name : ''} is assigning ${actLabel}!`;
+      $('turnSubText').textContent = actor && actor.id === myId ? 'Choose your target in the popup!' : 'Waiting for target choice...';
+    } else if (game.flipThreeRemaining > 0) {
+      const t = game.players.find(p => p.id === game.flipThreeTargetId);
+      $('turnBannerText').textContent = `🔥 FLIP THREE on ${t ? t.name : ''} (${game.flipThreeRemaining} left)`;
+      $('turnSubText').textContent = 'Hold your breath...';
+    } else if (game.phase === 'playing' && activePlayer) {
+      $('turnBannerText').textContent = activePlayer.id === myId ? "YOUR TURN — Hit or Stay!" : `${activePlayer.name}'s turn`;
+      $('turnSubText').textContent = `First to ${game.targetScore} pts wins • Round ${game.round}`;
+    }
+
+    // Odds Meter
+    const risk = me ? calcBustRisk(me, game.deck) : 0;
+    $('oddsMeterWrap').classList.toggle('hidden', !showOdds);
+    $('oddsBar').style.width = risk + '%';
+    $('oddsBar').className = `h-full transition-all duration-300 ${risk >= 45 ? 'bg-rose-500' : risk >= 25 ? 'bg-amber-400' : 'bg-emerald-400'}`;
+    $('oddsPct').textContent = me && me.hasSecondChance ? 'SAFE 🛡️' : `${risk}%`;
+    $('oddsPct').className = `text-xs font-mono font-bold ${me && me.hasSecondChance ? 'text-emerald-300' : risk >= 45 ? 'text-rose-400' : risk >= 25 ? 'text-amber-300' : 'text-emerald-300'}`;
+    $('dockMobileOdds').textContent = showOdds ? (me && me.hasSecondChance ? '• Safe' : `• ${risk}% bust`) : '';
+
+    // Dock Buttons & Score
+    const myRoundPts = me ? calcScore(me) : 0;
+    $('dockRoundPts').textContent = myRoundPts;
+    $('dockTotalPts').textContent = `/ ${me ? me.totalScore : 0} total`;
+    $('hitBtn').disabled = !isMyTurn;
+    $('stayBtn').disabled = !isMyTurn || !me || (me.numbers.length === 0 && me.modifiers.length === 0);
+
+    // Render Player Seats
+    const grid = $('playersGrid');
+    grid.innerHTML = game.players.map((p, idx) => {
+      const isTurn = game.phase === 'playing' && idx === game.activeIndex && p.status === 'active' && !game.pendingAction;
+      const livePts = calcScore(p);
+      const isMe = p.id === myId;
+      const isDealer = idx === game.dealerIndex;
+      const stateCls = p.isFlip7 ? 'state-flip7' : p.status === 'busted' ? 'state-busted' : p.status === 'frozen' ? 'state-frozen' : p.status === 'stayed' ? 'state-stayed' : (isTurn ? 'active-turn' : '');
+      const statusBadge =
+        p.isFlip7 ? `<span class="px-2 py-0.5 rounded-full bg-yellow-300 text-slate-950 font-black text-[10px]">FLIP 7 +15!</span>` :
+        p.status === 'busted' ? `<span class="px-2 py-0.5 rounded-full bg-rose-500 text-white font-black text-[10px]">💥 BUSTED</span>` :
+        p.status === 'frozen' ? `<span class="px-2 py-0.5 rounded-full bg-sky-400 text-slate-950 font-black text-[10px]">❄️ FROZEN</span>` :
+        p.status === 'stayed' ? `<span class="px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 font-black text-[10px]">🛡️ STAYED</span>` :
+        (isTurn ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-[10px] animate-pulse">TURN</span>` : '');
+
+      // 7 progress dots
+      const dots = Array.from({ length: 7 }, (_, i) => {
+        const filled = i < p.numbers.length;
+        const danger = filled && p.numbers.length === 6;
+        return `<span class="flip-progress-dot ${filled ? (danger ? 'filled-danger' : 'filled') : ''}"></span>`;
+      }).join('');
+
+      const progressPct = Math.min(100, Math.round((p.totalScore / game.targetScore) * 100));
+
+      return `
+        <div class="player-seat ${stateCls} p-3.5 flex flex-col gap-2.5 ${isMe ? 'ring-1 ring-white/25' : ''}">
+          <!-- Header -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="relative w-10 h-10 rounded-full bg-slate-800 border border-white/20 flex items-center justify-center text-xl shrink-0">
+                ${p.avatar}
+                ${isDealer ? `<span title="Dealer" class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black flex items-center justify-center border border-slate-900">D</span>` : ''}
+              </div>
+              <div class="min-w-0">
+                <div class="font-extrabold text-sm text-white flex items-center gap-1.5 truncate">
+                  <span class="truncate">${escapeHtml(p.name)}</span>
+                  ${isMe ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300">YOU</span>' : ''}
+                  ${p.isBot ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-violet-400/20 text-violet-300">BOT</span>' : ''}
+                </div>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span class="text-xs font-bold text-amber-300">+${livePts} rd</span>
+                  <span class="text-[11px] text-slate-400">• ${p.totalScore} total</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              ${statusBadge}
+              ${p.hasSecondChance ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">💚 2nd Chance</span>` : ''}
+            </div>
+          </div>
+
+          <!-- Progress to Win Bar -->
+          <div class="flex items-center gap-2">
+            <div class="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500" style="width:${progressPct}%"></div>
+            </div>
+            <div class="flex items-center gap-1" title="${p.numbers.length}/7 unique numbers">${dots}</div>
+          </div>
+
+          <!-- Modifiers Row -->
+          ${p.modifiers.length ? `<div class="flex flex-wrap gap-1.5">${p.modifiers.map(m => renderCardHTML(m, 'sm')).join('')}</div>` : ''}
+
+          <!-- Number Cards Row -->
+          <div class="flex flex-wrap gap-1.5 min-h-[76px] items-center">
+            ${p.numbers.length ? p.numbers.map(c => renderCardHTML(c, 'sm')).join('') : `<div class="text-xs text-slate-500 italic px-1">No number cards yet</div>`}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Target Picker Modal
+    renderTargetModal();
+    // Round Summary Modal
+    renderRoundModal();
+    // Winner Modal
+    renderWinnerModal();
+  }
+
+  function renderTargetModal() {
+    const modal = $('targetModal');
+    const act = game.pendingAction;
+    if (!act || act.actorId !== myId || game.phase !== 'playing') {
+      modal.classList.add('hidden');
+      return;
+    }
+
+    const actives = getActivePlayers();
+    const pool = act.type === 'second_chance'
+      ? actives.filter(p => p.id !== myId && !p.hasSecondChance)
+      : actives;
+
+    if (pool.length === 0) {
+      modal.classList.add('hidden');
+      return;
+    }
+
+    modal.classList.remove('hidden');
+    if (act.type === 'freeze') {
+      $('targetModalIcon').textContent = '❄️';
+      $('targetModalTitle').textContent = 'Play FREEZE!';
+      $('targetModalDesc').textContent = 'Pick a player to bank their current points and end their round.';
+    } else if (act.type === 'flip3') {
+      $('targetModalIcon').textContent = '🔥';
+      $('targetModalTitle').textContent = 'Play FLIP THREE!';
+      $('targetModalDesc').textContent = 'Pick a player to force them to draw 3 cards in a row!';
+    } else {
+      $('targetModalIcon').textContent = '💚';
+      $('targetModalTitle').textContent = 'Gift Second Chance!';
+      $('targetModalDesc').textContent = 'You already have one — pick another active player to receive it.';
+    }
+
+    $('targetModalButtons').innerHTML = pool.map(p => `
+      <button data-tid="${p.id}" class="target-pick-btn w-full px-4 py-3 rounded-2xl bg-white/10 hover:bg-amber-400 hover:text-slate-950 border border-white/15 font-bold flex items-center justify-between transition">
+        <span class="flex items-center gap-2"><span class="text-xl">${p.avatar}</span><span>${escapeHtml(p.name)} ${p.id === myId ? '(You)' : ''}</span></span>
+        <span class="text-xs opacity-80">${p.numbers.length}/7 cards • ${calcScore(p)} pts</span>
+      </button>
+    `).join('');
+
+    $('targetModalButtons').querySelectorAll('.target-pick-btn').forEach(btn => {
+      btn.addEventListener('click', () => handleSelectTarget(myId, btn.dataset.tid));
+    });
+  }
+
+  function renderRoundModal() {
+    const modal = $('roundModal');
+    if (game.phase !== 'round_end') { modal.classList.add('hidden'); return; }
+    modal.classList.remove('hidden');
+
+    $('roundModalTitle').textContent = `End of Round ${game.round - 1}`;
+    $('roundModalSub').textContent = game.roundWinnerReason;
+
+    const sorted = game.players.slice().sort((a, b) => b.totalScore - a.totalScore);
+    $('roundSummaryList').innerHTML = sorted.map((p, i) => `
+      <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-white/5 border border-white/10">
+        <div class="flex items-center gap-2.5">
+          <span class="text-sm font-black w-5 text-amber-300">#${i + 1}</span>
+          <span class="text-xl">${p.avatar}</span>
+          <div>
+            <div class="font-bold text-sm text-white">${escapeHtml(p.name)} ${p.isFlip7 ? '🎉' : p.status === 'busted' ? '💥' : ''}</div>
+            <div class="text-[11px] text-slate-400">Round: <strong class="${p.lastRoundScore > 0 ? 'text-emerald-300' : 'text-rose-400'}">+${p.lastRoundScore}</strong></div>
+          </div>
+        </div>
+        <div class="font-display font-black text-xl text-white">${p.totalScore}</div>
+      </div>
+    `).join('');
+
+    const isHost = role === 'host' || role === 'solo';
+    $('nextRoundBtn').classList.toggle('hidden', !isHost);
+    $('nextRoundGuestNote').classList.toggle('hidden', isHost);
+  }
+
+  function renderWinnerModal() {
+    const modal = $('winnerModal');
+    if (game.phase !== 'game_over') { modal.classList.add('hidden'); return; }
+    modal.classList.remove('hidden');
+
+    const sorted = game.players.slice().sort((a, b) => b.totalScore - a.totalScore);
+    const champ = sorted[0];
+    $('winnerName').textContent = `${champ.avatar} ${champ.name} Wins!`;
+    $('winnerScore').textContent = `${champ.totalScore} points`;
+
+    $('finalStandingsList').innerHTML = sorted.map((p, i) => `
+      <div class="flex items-center justify-between px-3.5 py-2 rounded-xl ${i === 0 ? 'bg-amber-400/20 border border-amber-300/40' : 'bg-white/5 border border-white/10'}">
+        <span class="font-bold text-sm text-white">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i+1}`} ${p.avatar} ${escapeHtml(p.name)}</span>
+        <span class="font-display font-black text-amber-300">${p.totalScore} pts</span>
+      </div>
+    `).join('');
+
+    const isHost = role === 'host' || role === 'solo';
+    $('playAgainBtn').classList.toggle('hidden', !isHost);
+  }
+
+  function saveProfile() {
+    try {
+      localStorage.setItem('flip7_name', myName);
+      localStorage.setItem('flip7_avatar', myAvatar);
+    } catch (e) {}
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('Invite link copied! Share it with friends 🔗', 'emerald');
+      }).catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+    showToast('Invite link copied! Share it with friends 🔗', 'emerald');
+  }
+
+  // ==================== WIRE UP EVENTS ====================
+  function initUI() {
+    $('playerNameInput').value = myName;
+
+    // Avatar Picker
+    const avWrap = $('avatarPicker');
+    avWrap.innerHTML = AVATARS.map(av => `
+      <button data-av="${av}" class="av-btn w-9 h-9 rounded-xl text-lg flex items-center justify-center border transition ${av === myAvatar ? 'bg-amber-400/25 border-amber-400 scale-110' : 'bg-white/5 border-white/10 hover:bg-white/15'}">${av}</button>
+    `).join('');
+    avWrap.querySelectorAll('.av-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        myAvatar = btn.dataset.av;
+        SFX.play('click');
+        avWrap.querySelectorAll('.av-btn').forEach(b => {
+          b.className = `av-btn w-9 h-9 rounded-xl text-lg flex items-center justify-center border transition ${b.dataset.av === myAvatar ? 'bg-amber-400/25 border-amber-400 scale-110' : 'bg-white/5 border-white/10 hover:bg-white/15'}`;
+        });
+      });
+    });
+
+    // Target Score Picker
+    $('targetPicker').querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        chosenTarget = Number(btn.dataset.target);
+        SFX.play('click');
+        $('targetPicker').querySelectorAll('button').forEach(b => {
+          b.className = b === btn
+            ? 'px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 text-slate-950 transition'
+            : 'px-2.5 py-1 rounded-lg text-xs font-bold bg-white/5 text-slate-300 hover:bg-white/15 transition';
+        });
+      });
+    });
+
+    // Buttons
+    $('createRoomBtn').addEventListener('click', () => { SFX.play('click'); hostCreateRoom(false); });
+    $('quickBotsBtn').addEventListener('click', () => { SFX.play('click'); hostCreateRoom(true); });
+    $('joinRoomBtn').addEventListener('click', () => { SFX.play('click'); guestJoinRoom($('joinCodeInput').value); });
+    $('joinCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') guestJoinRoom($('joinCodeInput').value); });
+
+    $('copyLinkBtn').addEventListener('click', () => { SFX.play('click'); copyText(getInviteUrl(roomCode)); });
+    $('inviteTopBtn').addEventListener('click', () => { SFX.play('click'); copyText(getInviteUrl(roomCode)); });
+    $('addBotBtn').addEventListener('click', () => { SFX.play('click'); addBotPlayer(); });
+    $('startGameBtn').addEventListener('click', () => { SFX.play('click'); if (game.players.length >= 3) startNewRound(); });
+
+    $('hitBtn').addEventListener('click', () => handleHit(myId));
+    $('quickDeckDraw').addEventListener('click', () => { if (!$('hitBtn').disabled) handleHit(myId); });
+    $('stayBtn').addEventListener('click', () => handleStay(myId));
+
+    $('nextRoundBtn').addEventListener('click', () => { SFX.play('click'); startNewRound(); });
+    $('playAgainBtn').addEventListener('click', () => { SFX.play('click'); resetMatch(); });
+    const goHome = () => {
+      destroyPeer();
+      role = null;
+      game.phase = 'lobby';
+      game.pendingAction = null;
+      game.actionQueue = [];
+      game.flipThreeRemaining = 0;
+      game.flipThreeTargetId = null;
+      lastAnimatedIds.clear();
+      ['winnerModal', 'roundModal', 'targetModal', 'rulesModal'].forEach(id => $(id).classList.add('hidden'));
+      $('connStatusHome').textContent = '';
+      showView('home');
+    };
+    $('backHomeBtn').addEventListener('click', goHome);
+    $('leaveBtn').addEventListener('click', goHome);
+
+    $('rulesBtn').addEventListener('click', () => { SFX.play('click'); $('rulesModal').classList.remove('hidden'); });
+    $('closeRulesBtn').addEventListener('click', () => $('rulesModal').classList.add('hidden'));
+    $('gotItRulesBtn').addEventListener('click', () => $('rulesModal').classList.add('hidden'));
+
+    // Lobby & In-Game Group Chat controls
+    const handleLobbySend = () => {
+      sendChatMessage($('lobbyChatInput').value);
+      $('lobbyChatInput').value = '';
+    };
+    const handleDrawerSend = () => {
+      sendChatMessage($('drawerChatInput').value);
+      $('drawerChatInput').value = '';
+    };
+    $('lobbyChatSendBtn').addEventListener('click', handleLobbySend);
+    $('lobbyChatInput').addEventListener('keydown', e => { if (e.key === 'Enter') handleLobbySend(); });
+    $('drawerChatSendBtn').addEventListener('click', handleDrawerSend);
+    $('drawerChatInput').addEventListener('keydown', e => { if (e.key === 'Enter') handleDrawerSend(); });
+    document.querySelectorAll('.chat-quick-btn').forEach(btn => {
+      btn.addEventListener('click', () => sendChatMessage(btn.textContent.trim()));
+    });
+
+    $('chatTopBtn').addEventListener('click', () => {
+      chatDrawerOpen = !chatDrawerOpen;
+      $('chatDrawer').classList.toggle('hidden', !chatDrawerOpen);
+      if (chatDrawerOpen) {
+        unreadChat = 0;
+        updateUnreadBadge();
+        renderChat();
+        $('drawerChatInput').focus();
+      }
+    });
+    $('closeChatDrawerBtn').addEventListener('click', () => {
+      chatDrawerOpen = false;
+      $('chatDrawer').classList.add('hidden');
+    });
+
+    // Voice chat controls
+    $('voiceJoinBtn').addEventListener('click', joinVoiceChat);
+    $('voiceMuteBtn').addEventListener('click', toggleMuteVoice);
+    $('voiceLeaveBtn').addEventListener('click', () => leaveVoiceChat(false));
+    $('voiceTopBtn').addEventListener('click', () => {
+      if (!inVoice) joinVoiceChat();
+      else toggleMuteVoice();
+    });
+
+    $('oddsToggleBtn').addEventListener('click', () => {
+      showOdds = !showOdds;
+      SFX.play('click');
+      render();
+    });
+
+    $('soundBtn').addEventListener('click', () => {
+      SFX.muted = !SFX.muted;
+      $('soundBtn').textContent = SFX.muted ? '🔇' : '🔊';
+      if (SFX.muted) SFX.stopMusic();
+      else { SFX.play('click'); if (SFX.musicOn) SFX.startMusic(); }
+    });
+
+    $('musicBtn').addEventListener('click', () => {
+      const on = SFX.toggleMusic();
+      $('musicBtn').classList.toggle('bg-amber-400/30', on);
+      $('musicBtn').classList.toggle('border-amber-400', on);
+      showToast(on ? 'Background groove ON 🎵' : 'Background groove OFF', 'amber');
+    });
+
+    document.querySelectorAll('.react-btn').forEach(btn => {
+      btn.addEventListener('click', () => broadcastReaction(btn.dataset.emoji, myName || 'Player'));
+    });
+
+    // Keyboard shortcuts: H = Hit, S = Stay
+    window.addEventListener('keydown', e => {
+      if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+      if (game.phase !== 'playing') return;
+      const k = e.key.toLowerCase();
+      if (k === 'h' && !$('hitBtn').disabled) handleHit(myId);
+      if (k === 's' && !$('stayBtn').disabled) handleStay(myId);
+    });
+
+    // Auto-fill room code if opened via ?room=XXXXXX link
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const rc = params.get('room');
+      if (rc) {
+        const clean = rc.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+        $('joinCodeInput').value = clean;
+        $('connStatusHome').textContent = `Invite detected for Room ${clean}! Enter your name & click Join to enter the Group Chat + Voice Lobby.`;
+      }
+    } catch (e) {}
+  }
+
+  window.addEventListener('load', initUI);
+})();
+</script>
+</body>
+</html>
