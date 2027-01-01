@@ -400,6 +400,45 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
+  /* Compact 9:16 mobile table fit */
+  @media (max-width: 639px) {
+    .playing-card.sm {
+      width: 34px;
+      height: 48px;
+      border-radius: 7px;
+      border-width: 1.5px;
+    }
+    .playing-card.sm .card-corner-tl,
+    .playing-card.sm .card-corner-br {
+      font-size: 0.45rem;
+      top: 2px;
+      left: 3px;
+    }
+    .playing-card.sm .card-corner-br {
+      top: auto;
+      left: auto;
+      bottom: 2px;
+      right: 3px;
+    }
+    .playing-card.sm .text-xl {
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+    .playing-card.mod-card.sm {
+      width: 36px;
+      height: 26px;
+      font-size: 0.68rem;
+      border-radius: 6px;
+    }
+    .flip-progress-dot {
+      width: 6px;
+      height: 6px;
+    }
+    .player-seat {
+      border-radius: 13px;
+    }
+  }
+
   /* Subtle scrollbar */
   ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
@@ -676,87 +715,86 @@
     </section>
 
     <!-- ==================== VIEW 3: GAME TABLE ==================== -->
-    <section id="viewGame" class="hidden flex-1 flex flex-col px-2.5 sm:px-5 py-3 gap-3 max-w-7xl w-full mx-auto">
+    <section id="viewGame" class="hidden h-[calc(100dvh-54px)] overflow-hidden flex flex-col px-2 sm:px-4 py-1.5 sm:py-2.5 gap-1.5 sm:gap-2.5 max-w-7xl w-full mx-auto">
 
-      <!-- Round & Deck Top Strip -->
-      <div class="flex flex-wrap items-center justify-between gap-2.5 bg-[#0a1b24]/80 border border-white/10 rounded-2xl px-3.5 py-2.5 backdrop-blur-md">
-        <div class="flex items-center gap-3">
-          <div class="text-center px-2.5 py-1 rounded-xl bg-white/5 border border-white/10">
-            <div class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Round</div>
-            <div id="roundNumDisplay" class="font-display font-black text-lg text-white leading-tight">1</div>
+      <!-- Compact Round & Deck Top Strip -->
+      <div class="shrink-0 flex items-center justify-between gap-2 bg-[#0a1b24]/85 border border-white/10 rounded-xl px-2.5 sm:px-3.5 py-1.5 sm:py-2 backdrop-blur-md">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="text-center px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 shrink-0">
+            <div class="text-[8px] uppercase tracking-wider text-slate-400 font-bold leading-none">Rd</div>
+            <div id="roundNumDisplay" class="font-display font-black text-sm sm:text-base text-white leading-tight">1</div>
           </div>
-          <div>
-            <div id="turnBannerText" class="text-sm sm:text-base font-extrabold text-amber-300 leading-tight">Dealing cards...</div>
-            <div id="turnSubText" class="text-[11px] text-slate-400 leading-tight">First to 200 wins</div>
+          <div class="min-w-0">
+            <div id="turnBannerText" class="text-xs sm:text-sm font-extrabold text-amber-300 leading-tight truncate">Dealing cards...</div>
+            <div id="turnSubText" class="text-[10px] text-slate-400 leading-tight truncate">First to 200 wins</div>
           </div>
         </div>
 
         <!-- Mini Deck & Discard Status -->
-        <div class="flex items-center gap-3">
-          <div id="oddsMeterWrap" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-white/10">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bust Risk</span>
-            <div class="w-16 h-2 rounded-full bg-white/10 overflow-hidden">
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div id="oddsMeterWrap" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950/60 border border-white/10">
+            <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Risk</span>
+            <div class="w-12 h-1.5 rounded-full bg-white/10 overflow-hidden">
               <div id="oddsBar" class="h-full bg-emerald-400 transition-all duration-300" style="width:0%"></div>
             </div>
-            <span id="oddsPct" class="text-xs font-mono font-bold text-emerald-300">0%</span>
+            <span id="oddsPct" class="text-[11px] font-mono font-bold text-emerald-300">0%</span>
           </div>
 
-          <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-950/60 border border-white/10 text-xs">
-            <span class="text-amber-300 font-bold">🃏 <span id="deckCountDisplay">94</span></span>
+          <div class="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-950/60 border border-white/10 text-[11px]">
+            <span class="text-amber-300 font-bold">🃏<span id="deckCountDisplay">94</span></span>
             <span class="text-slate-600">|</span>
-            <span class="text-slate-400">Discard <span id="discardCountDisplay">0</span></span>
+            <span class="text-slate-400">D:<span id="discardCountDisplay">0</span></span>
           </div>
         </div>
       </div>
 
-      <!-- Last Drawn Card Spotlight + Quick Reactions -->
-      <div class="flex items-center justify-between gap-2 px-1">
-        <div id="lastEventChip" class="text-xs text-slate-300 bg-white/5 border border-white/10 rounded-full px-3 py-1 truncate max-w-[65%]">
+      <!-- TOP Action Dock (HIT / STAY moved to top for one-thumb 9:16 play) -->
+      <div class="shrink-0 glass-panel rounded-xl px-2.5 sm:px-3.5 py-2 flex items-center justify-between gap-2 sm:gap-3 border border-amber-400/30">
+        <!-- My Live Round Summary -->
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="deck-stack hidden sm:block !w-10 !h-12 shrink-0" id="quickDeckDraw" title="Click to Hit on your turn">
+            <div class="deck-back !rounded-lg !border-[1.5px]">
+              <span class="font-display font-black text-amber-300 text-xs">F7</span>
+            </div>
+          </div>
+          <div class="min-w-0 leading-tight">
+            <div id="dockLabel" class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Your Score</div>
+            <div class="flex items-baseline gap-1.5">
+              <span id="dockRoundPts" class="font-display font-black text-lg sm:text-xl text-white">0</span>
+              <span id="dockTotalPts" class="text-[10px] sm:text-xs text-slate-400 truncate">/ 0</span>
+            </div>
+            <div id="dockMobileOdds" class="sm:hidden text-[10px] font-mono font-bold text-emerald-300 leading-none"></div>
+          </div>
+        </div>
+
+        <!-- Primary Action Buttons at Top -->
+        <div class="flex items-center gap-2 flex-1 sm:flex-none max-w-[260px] sm:max-w-none justify-end">
+          <button id="hitBtn" disabled class="btn-primary flex-1 sm:flex-none px-4 sm:px-7 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
+            <span>🃏</span> HIT
+          </button>
+          <button id="stayBtn" disabled class="btn-emerald flex-1 sm:flex-none px-4 sm:px-7 py-2.5 sm:py-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1.5">
+            <span>🛡️</span> STAY
+          </button>
+        </div>
+      </div>
+
+      <!-- Compact Last Event + Quick Reactions -->
+      <div class="shrink-0 flex items-center justify-between gap-2 px-0.5">
+        <div id="lastEventChip" class="text-[10px] sm:text-xs text-slate-300 bg-white/5 border border-white/10 rounded-full px-2.5 py-0.5 truncate max-w-[58%] sm:max-w-[68%]">
           Welcome to Flip 7!
         </div>
-        <div class="flex items-center gap-1">
-          <button data-emoji="🔥" class="react-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/20 text-sm transition hover:scale-110">🔥</button>
-          <button data-emoji="😱" class="react-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/20 text-sm transition hover:scale-110">😱</button>
-          <button data-emoji="🥶" class="react-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/20 text-sm transition hover:scale-110">🥶</button>
-          <button data-emoji="😂" class="react-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/20 text-sm transition hover:scale-110">😂</button>
-          <button data-emoji="🎉" class="react-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/20 text-sm transition hover:scale-110">🎉</button>
+        <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
+          <button data-emoji="🔥" class="react-btn w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/10 hover:bg-white/20 text-xs sm:text-sm transition hover:scale-110">🔥</button>
+          <button data-emoji="😱" class="react-btn w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/10 hover:bg-white/20 text-xs sm:text-sm transition hover:scale-110">😱</button>
+          <button data-emoji="🥶" class="react-btn w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/10 hover:bg-white/20 text-xs sm:text-sm transition hover:scale-110">🥶</button>
+          <button data-emoji="😂" class="react-btn w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/10 hover:bg-white/20 text-xs sm:text-sm transition hover:scale-110">😂</button>
+          <button data-emoji="🎉" class="react-btn w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/10 hover:bg-white/20 text-xs sm:text-sm transition hover:scale-110">🎉</button>
         </div>
       </div>
 
-      <!-- Players Table Grid -->
-      <div id="playersGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 flex-1 items-start"></div>
+      <!-- Players Table Grid (fits 4-6 players in 9:16 screen without page scrolling) -->
+      <div id="playersGrid" class="flex-1 min-h-0 overflow-y-auto grid grid-cols-2 lg:grid-cols-3 gap-1.5 sm:gap-2.5 content-start pb-1"></div>
 
-      <!-- Sticky Bottom Action Dock -->
-      <div class="sticky bottom-2 z-20 mt-auto">
-        <div class="glass-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 border border-amber-400/25">
-          <!-- My Live Round Summary -->
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="deck-stack hidden sm:block !w-12 !h-16" id="quickDeckDraw" title="Click to Hit on your turn">
-              <div class="deck-back !rounded-lg !border-[1.5px]">
-                <span class="font-display font-black text-amber-300 text-sm">F7</span>
-              </div>
-            </div>
-            <div class="min-w-0">
-              <div id="dockLabel" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Your Round Score</div>
-              <div class="flex items-baseline gap-2">
-                <span id="dockRoundPts" class="font-display font-black text-2xl text-white">0</span>
-                <span id="dockTotalPts" class="text-xs text-slate-400">/ 0 total</span>
-                <span id="dockMobileOdds" class="sm:hidden text-[11px] font-mono font-bold text-emerald-300"></span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Action Buttons -->
-          <div class="flex items-center gap-2.5 flex-1 sm:flex-none justify-end">
-            <button id="hitBtn" disabled class="btn-primary flex-1 sm:flex-none px-6 sm:px-8 py-3.5 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2">
-              <span>🃏</span> HIT
-            </button>
-            <button id="stayBtn" disabled class="btn-emerald flex-1 sm:flex-none px-6 sm:px-8 py-3.5 rounded-xl text-sm sm:text-base flex items-center justify-center gap-2">
-              <span>🛡️</span> STAY
-            </button>
-          </div>
-        </div>
-      </div>
     </section>
 
   </main>
@@ -1579,9 +1617,7 @@
       };
       addSystemChat(`🎙️ ${data.name} joined voice chat`, true);
       broadcastVoicePeers();
-      if (inVoice && localStream && peer) {
-        initiateVoiceCall(conn.peer);
-      }
+      syncVoiceMesh();
     } else if (data.type === 'voice_leave') {
       const info = voicePeerIds[conn.peer];
       delete voicePeerIds[conn.peer];
@@ -1619,14 +1655,7 @@
       Object.keys(voiceCalls).forEach(pid => {
         if (!voicePeerIds[pid]) closeRemoteVoice(pid);
       });
-      // If we are in voice, connect to any newly joined peers (tie-break by peer.id)
-      if (inVoice && localStream && peer) {
-        Object.keys(voicePeerIds).forEach(remotePeerId => {
-          if (remotePeerId !== peer.id && !voiceCalls[remotePeerId]) {
-            if (peer.id < remotePeerId) initiateVoiceCall(remotePeerId);
-          }
-        });
-      }
+      syncVoiceMesh();
       renderVoiceUI();
       return;
     }
@@ -2192,7 +2221,12 @@
     }
     try {
       localStream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        audio: {
+          echoCancellation: { ideal: true },
+          noiseSuppression: { ideal: true },
+          autoGainControl: { ideal: true },
+          channelCount: { ideal: 1 }
+        }
       });
       inVoice = true;
       isMuted = false;
@@ -2204,9 +2238,7 @@
           voicePeerIds[peer.id] = { playerId: myId, name: myName || 'Host', avatar: myAvatar };
           addSystemChat(`🎙️ ${myName || 'Host'} joined voice chat`, true);
           broadcastVoicePeers();
-          Object.keys(voicePeerIds).forEach(remotePeerId => {
-            if (remotePeerId !== peer.id && !voiceCalls[remotePeerId]) initiateVoiceCall(remotePeerId);
-          });
+          syncVoiceMesh();
         } else if (role === 'guest') {
           sendToHost({ type: 'voice_join', playerId: myId, name: myName || 'Guest', avatar: myAvatar });
         }
@@ -2252,8 +2284,20 @@
     renderVoiceUI();
   }
 
+  function syncVoiceMesh() {
+    if (!inVoice || !localStream || !peer || !peer.id) return;
+    Object.keys(voicePeerIds).forEach(remotePeerId => {
+      if (remotePeerId === peer.id) return;
+      if (voiceCalls[remotePeerId]) return;
+      // Single deterministic initiator per peer pair prevents duplicate-stream echo
+      if (peer.id < remotePeerId) {
+        initiateVoiceCall(remotePeerId);
+      }
+    });
+  }
+
   function initiateVoiceCall(remotePeerId) {
-    if (!peer || !localStream || voiceCalls[remotePeerId]) return;
+    if (!peer || !localStream || remotePeerId === peer.id || voiceCalls[remotePeerId]) return;
     try {
       const call = peer.call(remotePeerId, localStream);
       if (!call) return;
@@ -2262,8 +2306,21 @@
   }
 
   function handleIncomingVoiceCall(call) {
-    if (!call) return;
+    if (!call || !peer) return;
     const remotePeerId = call.peer;
+    if (remotePeerId === peer.id) {
+      try { call.close(); } catch (e) {}
+      return;
+    }
+    // If an active call already exists for this peer, close duplicate to avoid doubled audio/echo
+    if (voiceCalls[remotePeerId] && voiceCalls[remotePeerId] !== call) {
+      if (peer.id < remotePeerId) {
+        // We are the canonical initiator; drop the duplicate incoming call
+        try { call.close(); } catch (e) {}
+        return;
+      }
+      closeRemoteVoice(remotePeerId);
+    }
     if (inVoice && localStream) {
       try { call.answer(localStream); } catch (e) {}
     } else {
@@ -2274,17 +2331,26 @@
   }
 
   function attachVoiceCall(remotePeerId, call) {
+    if (peer && remotePeerId === peer.id) return;
+    if (voiceCalls[remotePeerId] && voiceCalls[remotePeerId] !== call) {
+      closeRemoteVoice(remotePeerId);
+    }
     voiceCalls[remotePeerId] = call;
     call.on('stream', remoteStream => {
+      if (voiceCalls[remotePeerId] !== call) return;
       let audioEl = voiceAudios[remotePeerId];
       if (!audioEl) {
         audioEl = document.createElement('audio');
         audioEl.autoplay = true;
         audioEl.playsInline = true;
+        audioEl.muted = false;
+        audioEl.volume = 1.0;
         $('remoteAudioContainer').appendChild(audioEl);
         voiceAudios[remotePeerId] = audioEl;
       }
-      audioEl.srcObject = remoteStream;
+      if (audioEl.srcObject !== remoteStream) {
+        audioEl.srcObject = remoteStream;
+      }
       audioEl.play().catch(() => {});
       const info = voicePeerIds[remotePeerId];
       if (info && info.playerId) startSpeakingAnalyser(info.playerId, remoteStream);
@@ -2538,46 +2604,46 @@
       const progressPct = Math.min(100, Math.round((p.totalScore / game.targetScore) * 100));
 
       return `
-        <div class="player-seat ${stateCls} p-3.5 flex flex-col gap-2.5 ${isMe ? 'ring-1 ring-white/25' : ''}">
+        <div class="player-seat ${stateCls} p-2 sm:p-3 flex flex-col gap-1.5 sm:gap-2 ${isMe ? 'ring-1 ring-white/25' : ''}">
           <!-- Header -->
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="relative w-10 h-10 rounded-full bg-slate-800 border border-white/20 flex items-center justify-center text-xl shrink-0">
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <div class="relative w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-slate-800 border border-white/20 flex items-center justify-center text-sm sm:text-lg shrink-0">
                 ${p.avatar}
-                ${isDealer ? `<span title="Dealer" class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black flex items-center justify-center border border-slate-900">D</span>` : ''}
+                ${isDealer ? `<span title="Dealer" class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-amber-400 text-slate-950 text-[8px] font-black flex items-center justify-center border border-slate-900">D</span>` : ''}
               </div>
-              <div class="min-w-0">
-                <div class="font-extrabold text-sm text-white flex items-center gap-1.5 truncate">
+              <div class="min-w-0 leading-tight">
+                <div class="font-extrabold text-[11px] sm:text-sm text-white flex items-center gap-1 truncate">
                   <span class="truncate">${escapeHtml(p.name)}</span>
-                  ${isMe ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300">YOU</span>' : ''}
-                  ${p.isBot ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-violet-400/20 text-violet-300">BOT</span>' : ''}
+                  ${isMe ? '<span class="hidden sm:inline text-[9px] px-1 py-0.5 rounded bg-amber-400/20 text-amber-300">YOU</span>' : ''}
+                  ${p.isBot ? '<span class="hidden sm:inline text-[9px] px-1 py-0.5 rounded bg-violet-400/20 text-violet-300">BOT</span>' : ''}
                 </div>
-                <div class="flex items-center gap-2 mt-0.5">
-                  <span class="text-xs font-bold text-amber-300">+${livePts} rd</span>
-                  <span class="text-[11px] text-slate-400">• ${p.totalScore} total</span>
+                <div class="flex items-center gap-1 text-[10px] sm:text-[11px]">
+                  <span class="font-bold text-amber-300">+${livePts}</span>
+                  <span class="text-slate-400">• ${p.totalScore}</span>
                 </div>
               </div>
             </div>
-            <div class="flex flex-col items-end gap-1 shrink-0">
+            <div class="flex flex-col items-end gap-0.5 shrink-0">
               ${statusBadge}
-              ${p.hasSecondChance ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">💚 2nd Chance</span>` : ''}
+              ${p.hasSecondChance ? `<span class="px-1.5 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/50 text-emerald-300 text-[9px] font-bold">💚 2nd</span>` : ''}
             </div>
           </div>
 
           <!-- Progress to Win Bar -->
-          <div class="flex items-center gap-2">
-            <div class="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <div class="flex items-center gap-1.5">
+            <div class="flex-1 h-1 sm:h-1.5 rounded-full bg-white/10 overflow-hidden">
               <div class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500" style="width:${progressPct}%"></div>
             </div>
-            <div class="flex items-center gap-1" title="${p.numbers.length}/7 unique numbers">${dots}</div>
+            <div class="flex items-center gap-0.5 sm:gap-1" title="${p.numbers.length}/7 unique numbers">${dots}</div>
           </div>
 
           <!-- Modifiers Row -->
-          ${p.modifiers.length ? `<div class="flex flex-wrap gap-1.5">${p.modifiers.map(m => renderCardHTML(m, 'sm')).join('')}</div>` : ''}
+          ${p.modifiers.length ? `<div class="flex flex-wrap gap-1">${p.modifiers.map(m => renderCardHTML(m, 'sm')).join('')}</div>` : ''}
 
           <!-- Number Cards Row -->
-          <div class="flex flex-wrap gap-1.5 min-h-[76px] items-center">
-            ${p.numbers.length ? p.numbers.map(c => renderCardHTML(c, 'sm')).join('') : `<div class="text-xs text-slate-500 italic px-1">No number cards yet</div>`}
+          <div class="flex flex-wrap gap-1 sm:gap-1.5 min-h-[50px] sm:min-h-[72px] items-center">
+            ${p.numbers.length ? p.numbers.map(c => renderCardHTML(c, 'sm')).join('') : `<div class="text-[10px] sm:text-xs text-slate-500 italic px-0.5">Waiting...</div>`}
           </div>
         </div>
       `;
